@@ -1,0 +1,34 @@
+# Blockday
+
+A game-style day tracker. Score your days out of 10 for productivity and enjoyment, clear quests, keep habit streaks, and level up while a pixel landscape follows your real clock.
+
+**Open the app:** https://joshuaheart.github.io/blockday/
+
+## Install it
+
+- **iPhone or iPad:** open the link in Safari, tap the Share button, then **Add to Home Screen**.
+- **Android:** open the link in Chrome, then tap **Install** (or ⋮ → **Add to Home screen**).
+- **Mac or Windows (Chrome or Edge):** click the install icon at the right end of the address bar.
+
+It opens full-screen with its own icon and works offline.
+
+## Your data
+
+Everything you log is saved in the browser storage of the device you use, so each device keeps its own copy. Use **Weights → Backup** to save a backup file, and to restore it on this device or another one. Removing the app from your home screen can delete its data, so save a backup first.
+
+## How it's built
+
+| File | What it is |
+|---|---|
+| `src/blockday.html` | The whole app: HTML, CSS and JavaScript in one file. The same file also runs as a Claude artifact. |
+| `src/sw.js` | Service worker template. It caches the app so it opens offline. |
+| `tools/build.mjs` | Turns `src/` into the files GitHub Pages serves. |
+| `index.html`, `sw.js` | Built files. Don't edit these by hand. |
+| `manifest.webmanifest` | Tells phones the app's name, icon and colors, and to open it full-screen. |
+| `icons/` | App icons. |
+
+## Making changes
+
+1. Edit `src/blockday.html`.
+2. Run `node tools/build.mjs`.
+3. Commit and push. GitHub Pages updates in about a minute, and the app picks up the new version the next time it opens with internet.

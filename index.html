@@ -1,0 +1,1922 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Score your days out of 10, clear quests, keep habit streaks and level up.">
+<meta name="theme-color" content="#0b0f22">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Blockday">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Blockday</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Jersey+15&family=Silkscreen&display=swap">
+<style>
+/* Layout: a fixed pixel-art landscape (its sky follows the real clock) behind a scrolling column of dark, notched HUD panels. Each screen opens on a "stage" that leaves the scene visible. Single dark theme by design. */
+:root{
+  --bg:#0f1530;
+  --panel:rgba(11,15,33,.88);
+  --panel-solid:#0e1329;
+  --panel-hi:rgba(255,255,255,.045);
+  --well:rgba(255,255,255,.05);
+  --well-2:rgba(255,255,255,.09);
+  --edge:rgba(255,255,255,.13);
+  --text:#eef0fa;
+  --muted:#9ca3c7;
+  --dim:#6c7499;
+  --prod:#66adff;
+  --fun:#ff719e;
+  --gold:#ffd166;
+  --mint:#62e3a4;
+  --violet:#b48cff;
+  --orange:#ff9f5c;
+  --danger:#ff6b6b;
+  --on-light:#131830;
+  --font-display:"Jersey 15","Courier New",monospace;
+  --font-pixel:"Silkscreen","Courier New",monospace;
+  --font-body:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+*{font-synthesis:none}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:rgba(8,11,26,.92)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3{margin:0;font-weight:400}
+a{color:var(--gold);text-underline-offset:3px}
+
+/* colour scopes */
+.c-prod{--c:var(--prod);--on-c:var(--on-light)}
+.c-fun{--c:var(--fun);--on-c:var(--on-light)}
+.c-day{--c:var(--gold);--on-c:var(--on-light)}
+.c-xp{--c:var(--mint);--on-c:var(--on-light)}
+
+/* pixel-notched corners */
+.card,.plate,.toast,.levelup-card{--n:8px;clip-path:polygon(0 var(--n),var(--n) var(--n),var(--n) 0,calc(100% - var(--n)) 0,calc(100% - var(--n)) var(--n),100% var(--n),100% calc(100% - var(--n)),calc(100% - var(--n)) calc(100% - var(--n)),calc(100% - var(--n)) 100%,var(--n) 100%,var(--n) calc(100% - var(--n)),0 calc(100% - var(--n)))}
+
+/* ---------- scene ---------- */
+.scene-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#scene{position:absolute;left:0;top:0;display:block;image-rendering:pixelated}
+.crt{position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.13) 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(4,6,16,.5) 100%)}
+
+/* ---------- HUD ---------- */
+.hud{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(8,11,26,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
+.hud-in{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 26px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-size:30px;line-height:1;letter-spacing:.03em}
+.logo-mark{display:grid;grid-template-columns:repeat(2,8px);gap:2px}
+.logo-mark i{width:8px;height:8px}
+.logo-mark i:nth-child(1){background:var(--prod)}
+.logo-mark i:nth-child(2){background:var(--fun)}
+.logo-mark i:nth-child(3){background:var(--gold)}
+.logo-mark i:nth-child(4){background:var(--mint)}
+.tabs{display:flex;gap:3px;padding:3px;background:rgba(255,255,255,.05)}
+.tab{padding:8px 14px;border:0;background:transparent;color:var(--muted);font-family:var(--font-pixel);font-size:12px;letter-spacing:.14em;text-transform:uppercase;transition:color .12s,background .12s}
+.tab:hover{color:var(--text)}
+.tab[aria-selected="true"]{background:var(--gold);color:var(--on-light)}
+.hud-right{margin-left:auto;display:flex;align-items:center;gap:18px}
+.chip{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-family:var(--font-pixel);font-size:10px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.chip::before{content:"";flex:none;width:7px;height:7px;background:var(--dim)}
+.chip[data-state="ok"]::before{background:var(--mint)}
+.chip[data-state="busy"]::before{background:var(--gold);animation:blink 1s steps(2) infinite}
+.chip[data-state="local"]::before{background:var(--prod)}
+.chip[data-state="warn"]::before,.chip[data-state="err"]::before{background:var(--danger)}
+.chip[data-state="err"],.chip[data-state="warn"]{color:var(--danger)}
+.chip .short{display:none}
+@keyframes blink{50%{opacity:.15}}
+.level{display:flex;align-items:center;gap:10px}
+.lv-badge{display:flex;align-items:baseline;gap:3px;color:var(--mint);font-family:var(--font-display);font-size:16px;line-height:1;white-space:nowrap}
+.lv-badge b{font-weight:400;font-size:32px}
+.lv-info{display:grid;gap:6px;width:140px}
+.lv-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lv-title{font-family:var(--font-pixel);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.xp-text{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---------- layout ---------- */
+.app{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 72px}
+.screen{display:grid;gap:18px}
+.stage{min-height:clamp(170px,28vh,300px);display:flex;align-items:flex-end;padding-bottom:6px}
+.stage.short{min-height:clamp(140px,22vh,240px)}
+.plate{--n:6px;display:flex;align-items:center;gap:18px;max-width:100%;padding:12px 14px 12px 18px;background:var(--panel)}
+.plate-text{display:grid;gap:4px;min-width:0}
+.plate-sub{font-family:var(--font-pixel);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.plate-title{font-family:var(--font-display);font-size:44px;line-height:.85;letter-spacing:.02em}
+.arrows{display:flex;gap:6px}
+.card{min-width:0;background:var(--panel);background-image:linear-gradient(var(--panel-hi),transparent 70px)}
+.panel{padding:18px 20px}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-bottom:14px}
+.h{font-family:var(--font-pixel);font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--c,var(--gold))}
+.label{font-family:var(--font-pixel);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.note{margin:0;font-size:12.5px;color:var(--muted)}
+
+/* ---------- controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;border:0;background:var(--well-2);color:var(--text);font-family:var(--font-body);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);transition:background .12s,transform .06s}
+.btn:hover:not(:disabled){background:rgba(255,255,255,.15)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.3;cursor:default}
+.btn.primary{background:var(--gold);color:var(--on-light);box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.45)}
+.btn.primary:hover:not(:disabled){background:#ffdc85}
+.btn.sq{width:38px;padding:0}
+.btn svg{width:11px;height:14px}
+.txt{width:100%;min-width:0;height:40px;padding:0 12px;border:2px solid var(--edge);border-radius:0;background:rgba(0,0,0,.32);color:var(--text);font-family:var(--font-body);font-size:13.5px}
+.txt::placeholder{color:var(--dim)}
+.txt:focus{outline:none;border-color:var(--gold)}
+select.txt{width:auto;padding:0 8px;cursor:pointer}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+
+/* ---------- meters ---------- */
+.meter{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;height:18px}
+.meter i{position:relative;overflow:hidden;background:rgba(255,255,255,.08)}
+.meter i::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--f,0) * 100%);background:var(--c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.35)}
+.meter.mini{height:7px;gap:2px}
+.meter.mini i::after{box-shadow:none}
+
+/* ---------- today ---------- */
+.scores{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr);gap:18px}
+.score-hero{display:grid;align-content:start}
+.hero-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 18px 6px;background:var(--tier,#283055);color:var(--tier-ink,var(--muted));transition:background .3s}
+.hero-grade{font-family:var(--font-display);font-size:27px;line-height:1;letter-spacing:.05em;text-transform:uppercase}
+.hero-xp{display:flex;align-items:baseline;gap:6px;font-family:var(--font-display);font-size:24px;line-height:1;white-space:nowrap}
+.hero-xp small{font-family:var(--font-pixel);font-size:9px;letter-spacing:.16em;text-transform:uppercase;opacity:.8}
+.score-hero[data-tier="legend"]{--tier:var(--gold);--tier-ink:var(--on-light)}
+.score-hero[data-tier="epic"]{--tier:var(--violet);--tier-ink:var(--on-light)}
+.score-hero[data-tier="solid"]{--tier:var(--prod);--tier-ink:var(--on-light)}
+.score-hero[data-tier="decent"]{--tier:var(--mint);--tier-ink:var(--on-light)}
+.score-hero[data-tier="warm"]{--tier:var(--orange);--tier-ink:var(--on-light)}
+.score-hero[data-tier="slow"]{--tier:#4b5276;--tier-ink:var(--text)}
+.hero-body{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:20px;padding:16px 18px 18px}
+.hero-num{display:flex;align-items:baseline;gap:6px}
+.hero-num .big{font-family:var(--font-display);font-size:88px;line-height:.78;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+.hero-num .out{font-family:var(--font-display);font-size:22px;color:var(--muted)}
+.hero-side{display:grid;gap:10px;min-width:0}
+.score-foot{margin:0;font-size:12px;color:var(--muted)}
+.score-card{display:grid;align-content:start;gap:12px;padding:16px 18px}
+.score-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.score-card .num{font-family:var(--font-display);font-size:20px;color:var(--muted);white-space:nowrap}
+.score-card .num b{font-weight:400;font-size:50px;line-height:.85;color:var(--c);font-variant-numeric:tabular-nums}
+
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;gap:18px}
+.stack{display:grid;gap:18px;min-width:0}
+.log-body{display:grid;gap:22px}
+.group{display:grid;gap:8px}
+.group-title{display:flex;align-items:center;gap:8px}
+.group-title::before{content:"";width:8px;height:8px;background:var(--c)}
+.rows{display:grid;gap:8px}
+.logrow{display:grid;gap:10px;padding:12px 14px;background:var(--well)}
+.logrow-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.logname{min-width:0;font-weight:500;overflow-wrap:anywhere}
+.pts{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pts b{font-family:var(--font-display);font-weight:400;font-size:23px;color:var(--c)}
+.ctl{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.step{min-width:50px;font-family:var(--font-display);font-size:22px;font-weight:400;letter-spacing:0}
+.minbox{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 10px;border:2px solid var(--edge);background:rgba(0,0,0,.32)}
+.minbox:focus-within{border-color:var(--gold)}
+.minbox input{width:54px;padding:0;border:0;background:transparent;color:var(--text);font-family:var(--font-display);font-size:27px;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+.minbox input:focus{outline:none}
+.minbox span{font-size:11px;letter-spacing:.06em;color:var(--muted)}
+.hint{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.segs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;height:6px}
+.segs i{position:relative;overflow:hidden;background:rgba(255,255,255,.08)}
+.segs i::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--f,0) * 100%);background:var(--c)}
+.rate{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;flex:1 1 240px;min-width:0}
+.rate button{height:34px;padding:0;border:0;background:rgba(255,255,255,.07);color:var(--muted);font-family:var(--font-display);font-size:20px}
+.rate button:hover{background:rgba(255,255,255,.14);color:var(--text)}
+.rate button.on{background:var(--c);color:var(--on-c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.35)}
+
+.qform{display:grid;gap:10px;margin-bottom:14px}
+.qform-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.seg{display:inline-flex;gap:2px;padding:2px;background:rgba(0,0,0,.32)}
+.seg button{padding:8px 10px;border:0;background:transparent;color:var(--muted);font-family:var(--font-pixel);font-size:10px;letter-spacing:.1em;white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button[aria-checked="true"]{background:var(--mint);color:var(--on-light)}
+.inline-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:12px}
+
+.list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.item{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 12px;background:var(--well)}
+.item > .txt{flex:1}
+.tick{flex:none;width:24px;height:24px;padding:0;display:grid;place-items:center;border:2px solid rgba(255,255,255,.3);background:transparent;color:var(--mint)}
+.tick svg{width:12px;height:10px;opacity:0;transition:opacity .1s}
+.tick:hover{border-color:var(--mint)}
+.tick:hover svg{opacity:.45}
+.tick[aria-pressed="true"]{background:var(--mint);border-color:var(--mint);color:var(--on-light)}
+.tick[aria-pressed="true"] svg{opacity:1}
+.item-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.done .item-text{color:var(--dim);text-decoration:line-through}
+.xpchip{flex:none;font-family:var(--font-display);font-size:19px;line-height:1;color:var(--mint);white-space:nowrap}
+.x{flex:none;width:28px;height:28px;padding:0;display:grid;place-items:center;border:0;background:transparent;color:var(--dim)}
+.x svg{width:10px;height:10px}
+.x:hover{color:var(--danger)}
+.empty{margin:0;padding:14px;border:2px dashed rgba(255,255,255,.12);color:var(--muted);font-size:13px;list-style:none}
+.sub-title{margin:18px 0 8px;--c:var(--muted)}
+.streak{flex:none;display:inline-flex;align-items:center;gap:5px;color:var(--orange);font-family:var(--font-display);font-size:21px;line-height:1;font-variant-numeric:tabular-nums}
+.streak svg{width:9px;height:12px}
+.streak.cold{color:var(--dim)}
+.week{flex:none;display:flex;gap:3px}
+.week i{width:8px;height:8px;background:rgba(255,255,255,.1)}
+.week i.on{background:var(--mint)}
+
+/* ---------- history ---------- */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tile{display:grid;align-content:start;gap:6px;padding:14px 18px 16px}
+.tile .val{font-family:var(--font-display);font-size:46px;line-height:.85;color:var(--gold);font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--muted)}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend > span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:9px;height:9px;background:var(--c)}
+.bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));align-items:end;gap:6px}
+.bar{display:grid;justify-items:center;gap:4px;min-width:0;padding:4px 0;border:0;background:transparent;color:var(--text)}
+.bar:hover{background:rgba(255,255,255,.05)}
+.bar-num{height:18px;font-family:var(--font-display);font-size:17px;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+.bar-cols{display:flex;gap:2px;width:100%;max-width:28px;height:140px}
+.col{flex:1;display:flex;flex-direction:column-reverse;gap:2px}
+.col i{flex:1;position:relative;overflow:hidden;background:rgba(255,255,255,.07)}
+.col i::after{content:"";position:absolute;inset:auto 0 0 0;height:calc(var(--f,0) * 100%);background:var(--c)}
+.bar-day{padding:1px 4px 0;font-family:var(--font-pixel);font-size:10px;line-height:1.3}
+.bar.is-today .bar-day{background:var(--gold);color:var(--on-light)}
+.bar-date{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hist-cols{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:18px}
+.heat-card{--cell:17px}
+.heat-wrap{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.heat-days{display:grid;grid-template-rows:repeat(7,var(--cell));gap:4px;margin-top:18px;font-family:var(--font-pixel);font-size:8px;color:var(--dim)}
+.heat-days span{line-height:var(--cell)}
+.heat-main{display:grid;gap:4px}
+.heat-months{display:grid;grid-auto-flow:column;grid-auto-columns:var(--cell);gap:4px;height:14px;font-family:var(--font-pixel);font-size:8px;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+.heat-months span{white-space:nowrap}
+.heat{display:grid;grid-template-rows:repeat(7,var(--cell));grid-auto-flow:column;grid-auto-columns:var(--cell);gap:4px}
+.hcell{display:block;width:var(--cell);height:var(--cell);padding:0;border:0;background:rgba(255,255,255,.07)}
+.hcell[data-l="1"]{background:rgba(255,209,102,.24)}
+.hcell[data-l="2"]{background:rgba(255,209,102,.42)}
+.hcell[data-l="3"]{background:rgba(255,209,102,.62)}
+.hcell[data-l="4"]{background:rgba(255,209,102,.82)}
+.hcell[data-l="5"]{background:var(--gold);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.hcell.future{background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.hcell.today{box-shadow:0 0 0 2px var(--fun)}
+.heat-legend{margin-top:12px}
+.heat-legend .hcell{width:12px;height:12px}
+.hh-list{display:grid;gap:16px}
+.hh{display:grid;gap:7px}
+.hh-head{display:flex;align-items:center;gap:10px}
+.hh-head .item-text{font-weight:500}
+.hh-days{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;height:12px}
+.hh-days i{background:rgba(255,255,255,.07)}
+.hh-days i.on{background:var(--mint)}
+
+/* ---------- weights ---------- */
+.howto{display:grid;gap:10px}
+.howto p{margin:0;max-width:78ch;color:var(--text)}
+.howto .eg{font-size:13px;color:var(--muted)}
+.howto .eg b{color:var(--gold);font-weight:600}
+.wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px}
+.wlist{display:grid;gap:8px}
+.wrow{display:grid;gap:10px;padding:12px 14px;background:var(--well)}
+.wrow-head{display:flex;align-items:center;gap:8px}
+.wrow-head .txt{flex:1;height:36px;font-weight:500}
+.kind{flex:none;padding:4px 6px 3px;background:rgba(255,255,255,.08);color:var(--muted);font-family:var(--font-pixel);font-size:9px;letter-spacing:.12em;white-space:nowrap}
+.del{flex:none;height:36px;padding:0 8px;border:0;background:transparent;color:var(--dim);font-family:var(--font-pixel);font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.del:hover,.del.armed{color:var(--danger)}
+.wrow-body{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+.goal{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.goal .txt{width:74px;height:34px;color:var(--text);font-family:var(--font-display);font-size:23px;text-align:right}
+.imp{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.pick{display:grid;grid-template-columns:repeat(11,18px);gap:3px}
+.pick button{height:20px;padding:0;display:grid;place-items:center;border:0;background:rgba(255,255,255,.09);color:var(--dim)}
+.pick button:hover{background:rgba(255,255,255,.18)}
+.pick button.on{background:var(--c)}
+.pick button svg{width:7px;height:7px}
+.pick button.off-btn[aria-checked="true"]{background:var(--danger);color:var(--on-light)}
+.share{font-family:var(--font-display);font-size:21px;line-height:1;color:var(--c);white-space:nowrap;font-variant-numeric:tabular-nums}
+.addstat{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:14px}
+.settings{display:grid;gap:22px}
+.mix{display:grid;gap:10px}
+.mix-labels{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.mix-labels b{font-family:var(--font-display);font-weight:400;font-size:28px;line-height:1}
+.mix-labels .c-prod b,.mix-labels .c-fun b{color:var(--c)}
+.mixrange{-webkit-appearance:none;appearance:none;width:100%;height:10px;margin:8px 0;border:0;background:linear-gradient(90deg,var(--prod) 0 var(--p,50%),var(--fun) var(--p,50%) 100%);cursor:pointer}
+.mixrange::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:28px;border:0;background:var(--gold);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.mixrange::-moz-range-thumb{width:16px;height:28px;border:0;border-radius:0;background:var(--gold)}
+.rollover{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+
+/* ---------- feedback ---------- */
+.toast{--n:4px;position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:40;transform:translateX(-50%);padding:6px 16px 8px;background:rgba(8,11,26,.94);color:var(--mint);font-family:var(--font-display);font-size:34px;line-height:1;pointer-events:none;animation:rise 1.2s ease-out forwards}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,12px) scale(.85)}15%{opacity:1;transform:translate(-50%,0) scale(1.06)}25%{transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px)}}
+.levelup{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:rgba(4,6,16,.55)}
+.levelup-card{display:grid;justify-items:center;gap:6px;width:min(340px,100%);padding:0 0 22px;background:var(--panel-solid);text-align:center;animation:drop .45s cubic-bezier(.2,1.4,.4,1)}
+.lu-strip{justify-self:stretch;padding:9px 18px 8px;background:var(--gold);color:var(--on-light);font-family:var(--font-pixel);font-size:12px;letter-spacing:.32em}
+.levelup-card .big{margin-top:14px;font-family:var(--font-display);font-size:76px;line-height:.85;color:var(--gold)}
+.levelup-card p{margin:4px 22px 12px;color:var(--text)}
+@keyframes drop{from{opacity:0;transform:translateY(-40px) scale(.92)}to{opacity:1;transform:none}}
+
+/* ---------- app install + backup (standalone app only) ---------- */
+.install{display:flex;align-items:center;gap:12px;margin-top:14px;padding:10px 10px 10px 16px;font-size:13px}
+.install p{flex:1;min-width:0;margin:0}
+.backup{display:grid;gap:12px}
+.backup .panel-head{margin-bottom:0}
+.backup-row{display:flex;flex-wrap:wrap;gap:10px}
+.confirm{display:grid;gap:10px;padding:12px 14px;background:var(--well)}
+.confirm p{margin:0}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#backup-msg:empty{display:none}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  .scores{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .score-hero{grid-column:1/-1}
+  .cols,.wgrid,.hist-cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .tabs{order:3;width:100%}
+  .tab{flex:1;padding:9px 6px}
+  .hud-in{gap:10px}
+  .hud-right{gap:12px}
+  .lv-info{width:84px}
+  .lv-title{display:none}
+  .lv-row{justify-content:flex-end}
+  .logo{font-size:25px;gap:8px}
+  .chip .long{display:none}
+  .chip .short{display:inline}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:520px){
+  .stage{min-height:clamp(150px,22vh,210px)}
+  .stage.short{min-height:clamp(120px,17vh,170px)}
+  .plate-title{font-size:36px}
+  .panel{padding:14px}
+  .hero-strip{padding:7px 14px 6px}
+  .hero-body{gap:14px;padding:14px}
+  .hero-num .big{font-size:70px}
+  .score-card{padding:12px 14px}
+  .score-card .score-top{display:grid;justify-content:start;gap:8px}
+  .score-card .h{letter-spacing:.14em}
+  .score-card .num b{font-size:40px}
+  .heat-card{--cell:13px}
+  .addstat{grid-template-columns:minmax(0,1fr) auto}
+  .addstat input.txt{grid-column:1/-1}
+  .tile .val{font-size:38px}
+}
+@media (max-width:380px){.week{display:none}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="scene-wrap" aria-hidden="true"><canvas id="scene"></canvas><div class="crt"></div></div>
+
+<header class="hud">
+  <div class="hud-in">
+    <div class="logo"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Blockday</div>
+    <nav class="tabs" role="tablist" aria-label="Screens">
+      <button type="button" class="tab" role="tab" id="tab-today" data-act="tab" data-tab="today" aria-controls="screen-today" aria-selected="true">Today</button>
+      <button type="button" class="tab" role="tab" id="tab-history" data-act="tab" data-tab="history" aria-controls="screen-history" aria-selected="false">History</button>
+      <button type="button" class="tab" role="tab" id="tab-weights" data-act="tab" data-tab="weights" aria-controls="screen-weights" aria-selected="false">Weights</button>
+    </nav>
+    <div class="hud-right">
+      <span class="chip" id="save-chip" data-state="busy" role="status"><span class="long">Loading your save</span><span class="short">Loading</span></span>
+      <div class="level" aria-label="Level and XP">
+        <span class="lv-badge">LV<b id="lv-num">1</b></span>
+        <div class="lv-info">
+          <div class="lv-row"><span class="lv-title" id="lv-title">Rookie</span><span class="xp-text" id="xp-text">0 / 100</span></div>
+          <div class="meter mini c-xp" id="xpbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="app" id="screens" inert aria-busy="true">
+
+  <div class="card install" id="install-bar" role="region" aria-label="Install the app" hidden>
+    <p id="install-text">Get Blockday as an app on this device.</p>
+    <button type="button" class="btn primary" id="install-go" data-act="install-go">Install</button>
+    <button type="button" class="x" id="install-close" data-act="install-close" aria-label="Hide this message"></button>
+  </div>
+
+  <!-- ================= TODAY ================= -->
+  <section class="screen" id="screen-today" role="tabpanel" aria-labelledby="tab-today">
+    <div class="stage">
+      <div class="plate">
+        <div class="plate-text"><span class="plate-sub" id="day-sub"></span><h1 class="plate-title" id="day-title">Today</h1></div>
+        <div class="arrows">
+          <button type="button" class="btn sq" id="prev-day" data-act="prev" aria-label="Previous day"></button>
+          <button type="button" class="btn sq" id="next-day" data-act="next" aria-label="Next day"></button>
+          <button type="button" class="btn" id="jump-today" data-act="today" hidden>Today</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="scores">
+      <article class="card score-hero" id="score-hero" data-tier="none">
+        <div class="hero-strip"><span class="hero-grade" id="grade">Not started</span><span class="hero-xp"><b id="day-xp">+0</b><small>XP <span id="day-xp-when">today</span></small></span></div>
+        <div class="hero-body c-day">
+          <div class="hero-num"><span class="big" id="score-day">0.0</span><span class="out">/10</span></div>
+          <div class="hero-side">
+            <h2 class="h">Day score</h2>
+            <div class="meter" id="meter-day" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <p class="score-foot" id="mix-note">50% productivity, 50% enjoyment</p>
+          </div>
+        </div>
+      </article>
+      <article class="card score-card c-prod">
+        <div class="score-top"><h2 class="h">Productivity</h2><span class="num"><b id="score-prod">0.0</b> /10</span></div>
+        <div class="meter" id="meter-prod" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </article>
+      <article class="card score-card c-fun">
+        <div class="score-top"><h2 class="h">Enjoyment</h2><span class="num"><b id="score-fun">0.0</b> /10</span></div>
+        <div class="meter" id="meter-fun" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </article>
+    </div>
+
+    <div class="cols">
+      <section class="card panel" aria-labelledby="log-h">
+        <div class="panel-head"><h2 class="h" id="log-h">Log your day</h2><span class="label">type minutes or tap ±15</span></div>
+        <div class="log-body">
+          <div class="group c-prod"><h3 class="h group-title">Productivity</h3><div class="rows" id="log-prod"></div></div>
+          <div class="group c-fun"><h3 class="h group-title">Enjoyment</h3><div class="rows" id="log-fun"></div></div>
+        </div>
+      </section>
+
+      <div class="stack">
+        <section class="card panel c-xp" aria-labelledby="quest-h">
+          <div class="panel-head"><h2 class="h" id="quest-h">Quests</h2><span class="label" id="quest-count"></span></div>
+          <form id="quest-form" class="qform" autocomplete="off">
+            <input id="quest-text" class="txt" type="text" maxlength="140" placeholder="Add a quest, e.g. Finish chem worksheet" aria-label="New quest">
+            <div class="qform-row">
+              <div class="seg" role="radiogroup" aria-label="Quest size">
+                <button type="button" role="radio" id="size-S" data-act="size" data-size="S" aria-checked="true" aria-label="Small quest, 10 XP">S·10XP</button>
+                <button type="button" role="radio" id="size-M" data-act="size" data-size="M" aria-checked="false" aria-label="Medium quest, 25 XP">M·25XP</button>
+                <button type="button" role="radio" id="size-L" data-act="size" data-size="L" aria-checked="false" aria-label="Large quest, 50 XP">L·50XP</button>
+              </div>
+              <button class="btn primary" type="submit" id="quest-add">Add quest</button>
+            </div>
+          </form>
+          <ul class="list" id="quest-list"></ul>
+          <div id="done-wrap" hidden>
+            <h3 class="h sub-title" id="done-title">Cleared today</h3>
+            <ul class="list" id="quest-done"></ul>
+          </div>
+        </section>
+
+        <section class="card panel c-fun" aria-labelledby="habit-h">
+          <div class="panel-head"><h2 class="h" id="habit-h">Habits</h2><span class="label">+10 XP per check-in</span></div>
+          <ul class="list" id="habit-list"></ul>
+          <form id="habit-form" class="inline-form" autocomplete="off">
+            <input id="habit-text" class="txt" type="text" maxlength="60" placeholder="New habit, e.g. Stretch 10 min" aria-label="New habit">
+            <button class="btn" type="submit">Add</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section class="screen" id="screen-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+    <div class="stage short">
+      <div class="plate"><div class="plate-text"><span class="plate-sub">Your record</span><h1 class="plate-title">History</h1></div></div>
+    </div>
+    <p class="card panel note" id="hist-empty" hidden>Nothing logged yet. Log your first day on the Today tab and your stats show up here.</p>
+    <div class="tiles" id="tiles"></div>
+    <section class="card panel">
+      <div class="panel-head">
+        <h2 class="h">Last 14 days</h2>
+        <div class="legend"><span class="c-prod"><i></i>Productivity</span><span class="c-fun"><i></i>Enjoyment</span><span>tap a day to open it</span></div>
+      </div>
+      <div class="bars" id="bars"></div>
+    </section>
+    <div class="hist-cols">
+      <section class="card panel heat-card">
+        <div class="panel-head"><h2 class="h">Day map</h2><span class="label">15 weeks</span></div>
+        <div class="heat-wrap" id="heat"></div>
+        <div class="legend heat-legend">Less <span class="hcell" data-l="0"></span><span class="hcell" data-l="1"></span><span class="hcell" data-l="2"></span><span class="hcell" data-l="3"></span><span class="hcell" data-l="4"></span><span class="hcell" data-l="5"></span> More</div>
+      </section>
+      <section class="card panel c-xp">
+        <div class="panel-head"><h2 class="h">Habit streaks</h2><span class="label">last 30 days</span></div>
+        <div class="hh-list" id="hh"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= WEIGHTS ================= -->
+  <section class="screen" id="screen-weights" role="tabpanel" aria-labelledby="tab-weights" hidden>
+    <div class="stage short">
+      <div class="plate"><div class="plate-text"><span class="plate-sub">Tune your scoring</span><h1 class="plate-title">Weights</h1></div></div>
+    </div>
+    <section class="card panel howto">
+      <h2 class="h">How scoring works</h2>
+      <p>Each stat earns up to its share of 10 points. Its share is its importance divided by the total importance on its side. Reach the daily goal to earn the full share; half the goal earns half. Ratings earn their share times the rating out of 10.</p>
+      <p class="eg" id="w-example"></p>
+    </section>
+    <div class="wgrid">
+      <section class="card panel c-prod">
+        <div class="panel-head"><h2 class="h">Productivity</h2><span class="label" id="w-prod-total"></span></div>
+        <div class="wlist" id="w-prod"></div>
+        <form class="addstat" data-side="prod" autocomplete="off">
+          <input id="add-prod-name" class="txt" type="text" maxlength="40" placeholder="Add a stat, e.g. Reading" aria-label="New productivity stat">
+          <select id="add-prod-kind" class="txt" aria-label="How it's measured"><option value="time">Minutes</option><option value="rating">Rating 1–10</option></select>
+          <button class="btn" type="submit">Add</button>
+        </form>
+      </section>
+      <section class="card panel c-fun">
+        <div class="panel-head"><h2 class="h">Enjoyment</h2><span class="label" id="w-fun-total"></span></div>
+        <div class="wlist" id="w-fun"></div>
+        <form class="addstat" data-side="fun" autocomplete="off">
+          <input id="add-fun-name" class="txt" type="text" maxlength="40" placeholder="Add a stat, e.g. Gaming" aria-label="New enjoyment stat">
+          <select id="add-fun-kind" class="txt" aria-label="How it's measured"><option value="time">Minutes</option><option value="rating">Rating 1–10</option></select>
+          <button class="btn" type="submit">Add</button>
+        </form>
+      </section>
+      <section class="card panel settings">
+        <div class="mix">
+          <h2 class="h">Day score mix</h2>
+          <div class="mix-labels"><span class="c-prod">Productivity <b id="mix-p">50%</b></span><span class="c-fun">Enjoyment <b id="mix-f">50%</b></span></div>
+          <input id="w-balance" class="mixrange" type="range" min="0" max="100" step="10" value="50" aria-label="Share of the day score that comes from productivity">
+          <p class="note">Your day score blends the two. Slide toward the side that matters more to you.</p>
+        </div>
+        <div class="mix">
+          <h2 class="h">New day starts at</h2>
+          <div class="rollover">
+            <select id="w-daystart" class="txt" aria-label="Hour the new day starts">
+              <option value="0">Midnight</option><option value="1">1 AM</option><option value="2">2 AM</option><option value="3">3 AM</option><option value="4">4 AM</option><option value="5">5 AM</option><option value="6">6 AM</option>
+            </select>
+            <p class="note">Logging at 1 AM after a late night still counts for the day before.</p>
+          </div>
+        </div>
+      </section>
+      <section class="card panel c-xp">
+        <div class="panel-head"><h2 class="h">Habits</h2><span class="label">+10 XP per check-in</span></div>
+        <ul class="list" id="w-habits"></ul>
+        <form id="w-habit-form" class="inline-form" autocomplete="off">
+          <input id="w-habit-text" class="txt" type="text" maxlength="60" placeholder="New habit" aria-label="New habit">
+          <button class="btn" type="submit">Add</button>
+        </form>
+      </section>
+    </div>
+    <section class="card panel backup c-day" id="backup-card" hidden>
+      <div class="panel-head"><h2 class="h">Backup</h2><span class="label">data on this device</span></div>
+      <p class="note">Everything you log is saved on this device. Save a backup file now and then. You can restore it here, or use it to move your data to another device.</p>
+      <div class="backup-row">
+        <button type="button" class="btn primary" data-act="backup">Save backup</button>
+        <button type="button" class="btn" data-act="restore-pick">Restore from file</button>
+        <input type="file" id="restore-file" class="vh" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+      </div>
+      <div class="confirm" id="restore-confirm" hidden>
+        <p id="restore-text"></p>
+        <div class="backup-row">
+          <button type="button" class="btn primary" data-act="restore-yes">Replace my data</button>
+          <button type="button" class="btn" data-act="restore-no">Cancel</button>
+        </div>
+      </div>
+      <p class="note" id="backup-msg" role="status"></p>
+    </section>
+    <p class="note">Weight changes rescore every day you've logged, past days included.</p>
+  </section>
+</main>
+
+<div class="levelup" id="levelup" data-act="dismiss-level" hidden>
+  <div class="levelup-card" role="alertdialog" aria-labelledby="lu-title" aria-describedby="lu-sub">
+    <span class="lu-strip">LEVEL UP</span>
+    <span class="big" id="lu-title">LV 2</span>
+    <p id="lu-sub">Starter</p>
+    <button type="button" class="btn primary" data-act="dismiss-level" id="lu-ok">Keep going</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ================= constants ================= */
+  const HABIT_XP = 10;
+  const SIZES = { S: 10, M: 25, L: 50 };
+  const MOOD = ['', 'Awful', 'Bad', 'Rough', 'Meh', 'Okay', 'Fine', 'Good', 'Great', 'Amazing', 'Perfect'];
+  const TITLES = ['Rookie', 'Starter', 'Grinder', 'Hustler', 'Achiever', 'Veteran', 'Elite', 'Master', 'Champion', 'Legend'];
+  const TABS = ['today', 'history', 'weights'];
+  const LS_KEY = 'blockday:v1';
+  // True when running as the standalone app (GitHub Pages / home screen) rather than inside claude.ai.
+  const STANDALONE = !(window.claude && typeof window.claude.use === 'function');
+
+  function defaults() {
+    return {
+      stats: [
+        { id: 'school', name: 'School work', side: 'prod', kind: 'time', goal: 180, weight: 8 },
+        { id: 'gym', name: 'Gym', side: 'prod', kind: 'time', goal: 60, weight: 5 },
+        { id: 'projects', name: 'Personal projects', side: 'prod', kind: 'time', goal: 60, weight: 6 },
+        { id: 'essays', name: 'College essays', side: 'prod', kind: 'time', goal: 45, weight: 7 },
+        { id: 'friends', name: 'Time with friends', side: 'fun', kind: 'time', goal: 120, weight: 4 },
+        { id: 'happy', name: 'Happiness', side: 'fun', kind: 'rating', goal: 0, weight: 6 },
+      ],
+      habits: [
+        { id: 'sleep', name: 'Sleep before midnight' },
+        { id: 'read', name: 'Read for 20 minutes' },
+        { id: 'water', name: 'Drink 2L of water' },
+      ],
+      balance: 50,
+      dayStart: 4,
+    };
+  }
+
+  /* ================= helpers ================= */
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const newId = p => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7);
+  const cleanId = s => String(s ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  const fmt1 = x => { const r = Math.round((x || 0) * 10) / 10; return r >= 10 ? '10' : r.toFixed(1); };
+  const hm = m => { m = Math.round(m || 0); if (m < 60) return m + 'm'; const h = Math.floor(m / 60), r = m % 60; return h + 'h' + (r ? ' ' + r + 'm' : ''); };
+  const pad = n => String(n).padStart(2, '0');
+  const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
+  const dayDiff = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 864e5);
+  const fmtDate = (k, o) => parseKey(k).toLocaleDateString(undefined, o);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function canon(x) {
+    if (Array.isArray(x)) return '[' + x.map(canon).join(',') + ']';
+    if (x && typeof x === 'object') return '{' + Object.keys(x).sort().map(k => JSON.stringify(k) + ':' + canon(x[k])).join(',') + '}';
+    return JSON.stringify(x);
+  }
+  // Paint fill fractions after HTML is inserted (keeps markup free of inline styles).
+  function applyF(root) { $$('[data-f]', root).forEach(el => el.style.setProperty('--f', el.dataset.f)); }
+  function paintBlocks(el, value) { if (!el) return; Array.from(el.children).forEach((b, i) => b.style.setProperty('--f', clamp(value - i, 0, 1).toFixed(3))); }
+  const blocks10 = v => Array.from({ length: 10 }, (_, i) => `<i data-f="${clamp(v - i, 0, 1).toFixed(2)}"></i>`).join('');
+
+  /* ================= pixel icons ================= */
+  function pix(art) {
+    const rows = art.trim().split('\n').map(r => r.trim());
+    const w = rows[0].length, h = rows.length;
+    let rects = '';
+    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`; });
+    return `<svg viewBox="0 0 ${w} ${h}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${rects}</svg>`;
+  }
+  const ICON = {
+    check: pix(`
+      ......#
+      .....##
+      #...##.
+      ##.##..
+      .###...
+      ..#....`),
+    x: pix(`
+      ##..##
+      .####.
+      ..##..
+      ..##..
+      .####.
+      ##..##`),
+    left: pix(`
+      ...#
+      ..##
+      .###
+      ####
+      .###
+      ..##
+      ...#`),
+    right: pix(`
+      #...
+      ##..
+      ###.
+      ####
+      ###.
+      ##..
+      #...`),
+    flame: pix(`
+      ...#...
+      ...##..
+      ..###..
+      .####.#
+      .######
+      ###.###
+      ##...##
+      ##...##
+      .#####.`),
+  };
+
+  /* ================= state ================= */
+  const S = { config: defaults(), days: {}, quests: [], view: '', tab: 'today', size: 'S', loaded: false, lastToday: '' };
+  const todayKey = () => keyOf(new Date(Date.now() - (S.config.dayStart || 0) * 36e5));
+  const blankDay = k => ({ date: k, v: {}, habits: {}, quests: [] });
+  const getDay = k => S.days[k] || blankDay(k);
+  const ensureDay = k => S.days[k] || (S.days[k] = blankDay(k));
+
+  /* ================= normalising stored data ================= */
+  function normConfig(raw) {
+    const c = defaults();
+    if (!raw || typeof raw !== 'object') return c;
+    if (Array.isArray(raw.stats)) {
+      const seen = new Set();
+      c.stats = raw.stats.filter(s => s && typeof s === 'object').map(s => {
+        const kind = s.kind === 'rating' ? 'rating' : 'time';
+        return {
+          id: cleanId(s.id), name: String(s.name ?? '').slice(0, 40), side: s.side === 'fun' ? 'fun' : 'prod', kind,
+          goal: kind === 'time' ? clamp(Math.round(+s.goal || 60), 5, 1440) : 0,
+          weight: clamp(Math.round(+s.weight || 0), 0, 10),
+        };
+      }).filter(s => s.id && !seen.has(s.id) && seen.add(s.id));
+    }
+    if (Array.isArray(raw.habits)) {
+      const seen = new Set();
+      c.habits = raw.habits.filter(h => h && typeof h === 'object').map(h => ({ id: cleanId(h.id), name: String(h.name ?? '').slice(0, 60) }))
+        .filter(h => h.id && !seen.has(h.id) && seen.add(h.id));
+    }
+    if (Number.isFinite(+raw.balance)) c.balance = clamp(Math.round(+raw.balance / 10) * 10, 0, 100);
+    if (Number.isFinite(+raw.dayStart)) c.dayStart = clamp(Math.round(+raw.dayStart), 0, 6);
+    return c;
+  }
+  function normQuest(q) {
+    if (!q || typeof q !== 'object' || !q.text) return null;
+    return { id: cleanId(q.id) || newId('q'), text: String(q.text).slice(0, 140), xp: [10, 25, 50].includes(+q.xp) ? +q.xp : 10 };
+  }
+  const normQuests = a => Array.isArray(a) ? a.map(normQuest).filter(Boolean) : [];
+  function normDay(k, raw) {
+    const d = blankDay(k);
+    if (!raw || typeof raw !== 'object') return d;
+    if (raw.v && typeof raw.v === 'object') for (const [id, x] of Object.entries(raw.v)) { const n = Math.round(+x); if (n > 0 && cleanId(id)) d.v[cleanId(id)] = Math.min(n, 1440); }
+    if (raw.habits && typeof raw.habits === 'object') for (const [id, x] of Object.entries(raw.habits)) if (x && cleanId(id)) d.habits[cleanId(id)] = true;
+    d.quests = normQuests(raw.quests);
+    return d;
+  }
+  function normDays(o) {
+    const out = {};
+    if (o && typeof o === 'object') for (const k of Object.keys(o)) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) out[k] = normDay(k, o[k]);
+    return out;
+  }
+
+  /* ================= scoring ================= */
+  function progress(stat, val) {
+    const v = +val || 0;
+    if (stat.kind === 'rating') return clamp(v / 10, 0, 1);
+    return stat.goal > 0 ? clamp(v / stat.goal, 0, 1) : 0;
+  }
+  function sideScore(day, side) {
+    const stats = S.config.stats.filter(s => s.side === side);
+    const W = sum(stats.map(s => s.weight));
+    const parts = stats.map(s => {
+      const max = W ? 10 * s.weight / W : 0;
+      const prog = progress(s, day.v[s.id]);
+      return { stat: s, max, prog, got: max * prog };
+    });
+    return { score: sum(parts.map(p => p.got)), parts, active: W > 0 };
+  }
+  function dayScore(day) {
+    const P = sideScore(day, 'prod'), F = sideScore(day, 'fun');
+    if (!P.active && !F.active) return 0;
+    if (!F.active) return P.score;
+    if (!P.active) return F.score;
+    const b = S.config.balance / 100;
+    return P.score * b + F.score * (1 - b);
+  }
+  const dayLogged = d => !!d && (Object.values(d.v).some(x => x > 0) || Object.keys(d.habits).length > 0 || d.quests.length > 0);
+  const dayXP = d => Math.round(dayScore(d) * 10) + Object.keys(d.habits).length * HABIT_XP + sum(d.quests.map(q => q.xp));
+  const totalXP = () => sum(Object.values(S.days).map(dayXP));
+  const levelOf = xp => Math.max(1, Math.floor((1 + Math.sqrt(1 + 8 * xp / 100)) / 2));
+  const levelBase = L => 50 * L * (L - 1);
+  const titleOf = L => TITLES[Math.min(L, TITLES.length) - 1];
+  function grade(score, logged) {
+    if (!logged) return ['Not started', 'none'];
+    if (score >= 9) return ['Legendary', 'legend'];
+    if (score >= 8) return ['Epic', 'epic'];
+    if (score >= 6.5) return ['Solid', 'solid'];
+    if (score >= 5) return ['Decent', 'decent'];
+    if (score >= 3) return ['Warming up', 'warm'];
+    return ['Slow start', 'slow'];
+  }
+  const habitOn = (k, id) => !!(S.days[k] && S.days[k].habits[id]);
+  function streakBack(end, test) {
+    let k = end, n = 0;
+    if (!test(k)) k = addDays(k, -1); // today not done yet doesn't break the streak
+    for (let i = 0; i < 3660 && test(k); i++) { n++; k = addDays(k, -1); }
+    return n;
+  }
+  function bestStreak(test) {
+    const keys = Object.keys(S.days).filter(test).sort();
+    let best = 0, run = 0, prev = null;
+    for (const k of keys) { run = prev && addDays(prev, 1) === k ? run + 1 : 1; best = Math.max(best, run); prev = k; }
+    return best;
+  }
+
+  /* ================= the scene ================= */
+  // A pixel landscape drawn at low resolution and scaled up. The sky follows the real clock,
+  // the tree grows with your level, and a flower blooms for each habit checked today.
+  const Scene = (() => {
+    const cvs = document.getElementById('scene');
+    const ctx = cvs.getContext('2d');
+    const bgc = document.createElement('canvas');
+    const bctx = bgc.getContext('2d');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16);
+    const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+    const SKY = [
+      [0, '#0b1030', '#1d2352'], [4.5, '#0e1338', '#2a2b5e'], [6, '#2b3372', '#c9718b'], [7, '#4d7fd1', '#f5b38b'],
+      [9, '#4895e6', '#b8e1f6'], [15, '#468fe0', '#c8e5f2'], [17.5, '#577fcf', '#f6c88f'], [19, '#3a3c86', '#ff8b5c'],
+      [20.2, '#1f2161', '#7b4a87'], [21.5, '#0f1441', '#2b2d63'], [24, '#0b1030', '#1d2352'],
+    ].map(([h, a, b]) => [h, hex(a), hex(b)]);
+    const FLOWER = ['#ffd166', '#ff719e', '#62e3a4', '#b48cff', '#66adff', '#ff9f5c'].map(hex);
+    let W = 0, H = 0, P = 4, G = 0, TOP = 0;
+    let far = [], mid = [], near = [], tufts = [], stars = [], clouds = [], birds = [], flies = [], parts = [], bloom = [];
+    let pal = null, builtMin = -1, last = 0, nextBirds = 6, level = 1, flowers = 0, anchor = null;
+
+    function rng(seed) {
+      return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    }
+    function noise(seed, step, n) {
+      const r = rng(seed), pts = [];
+      for (let i = 0; i < Math.ceil(n / step) + 2; i++) pts.push(r());
+      return x => { const a = x / step, i = Math.floor(a), f = a - i, s = f * f * (3 - 2 * f); return pts[i] * (1 - s) + pts[i + 1] * s; };
+    }
+    function palette() {
+      const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+      let i = 0;
+      while (i < SKY.length - 2 && h >= SKY[i + 1][0]) i++;
+      const f = clamp((h - SKY[i][0]) / (SKY[i + 1][0] - SKY[i][0]), 0, 1);
+      const top = mix(SKY[i][1], SKY[i + 1][1], f), hor = mix(SKY[i][2], SKY[i + 1][2], f);
+      const elev = h >= 6 && h <= 19.5 ? Math.sin(Math.PI * (h - 6) / 13.5) : -Math.sin(Math.PI * ((h < 6 ? h + 24 : h) - 19.5) / 10.5);
+      const day = clamp((elev + 0.12) / 0.4, 0, 1);
+      const L = (dc, nc) => mix(hex(nc), hex(dc), day);
+      const sun = mix(hex('#ffad66'), hex('#fff4cf'), clamp(elev * 2.2, 0, 1));
+      return {
+        h, top, hor, elev, day, night: 1 - day, sun,
+        light: mix(hex('#c9d2ff'), sun, day),
+        far: mix(L('#6f87c3', '#1b2451'), hor, 0.42),
+        mid: mix(L('#46748f', '#141d41'), hor, 0.2),
+        near: mix(L('#3c7b50', '#10223b'), hor, 0.06),
+        deep: L('#16301f', '#070d1c'),
+        grass: L('#86d77e', '#2c5257'),
+        leaf: L('#3fa35f', '#1f4048'), leafHi: L('#86e080', '#33605f'), leafLo: L('#25703f', '#122733'),
+        trunk: L('#6b4a32', '#2b2131'),
+        cloud: mix(L('#ffffff', '#5a6290'), hor, 0.22), cloudLo: mix(L('#d4e0f2', '#3a416e'), hor, 0.32),
+        bird: mix(top, [12, 14, 28], 0.75),
+      };
+    }
+
+    function makeCloud(r, x) {
+      const w = 14 + Math.floor(r() * 28), h = 4 + Math.floor(r() * 4), rects = [[0, h - 2, w, 2]];
+      for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) {
+        const bw = 6 + Math.floor(r() * (w / 2)), bx = Math.floor(r() * (w - bw)), bh = 2 + Math.floor(r() * (h - 1));
+        rects.push([bx, h - 2 - bh, bw, bh], [bx + 1, h - 3 - bh, Math.max(2, bw - 2), 1]);
+      }
+      return { x, y: TOP + 3 + Math.floor(r() * (G - TOP) * 0.42), w, h, rects, v: 1.2 + r() * 2.6 };
+    }
+
+    function layout() {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      if (!vw || !vh) return;
+      P = vw < 640 ? 3 : 4;
+      W = Math.ceil(vw / P); H = Math.ceil(vh / P);
+      cvs.width = bgc.width = W; cvs.height = bgc.height = H;
+      cvs.style.width = W * P + 'px'; cvs.style.height = H * P + 'px';
+      const hud = document.querySelector('.hud');
+      TOP = Math.round((hud ? hud.getBoundingClientRect().height : 60) / P);
+      const st = document.querySelector('.screen:not([hidden]) .stage');
+      const gpx = st ? st.getBoundingClientRect().bottom + window.scrollY : vh * 0.4;
+      G = clamp(Math.round(gpx / P), TOP + 30, H - 6);
+      const span = G - TOP;
+      const f1 = noise(11, 64, W), f2 = noise(12, 17, W), m1 = noise(21, 44, W), m2 = noise(22, 13, W), n1 = noise(31, 22, W), tr = rng(41);
+      far = []; mid = []; near = []; tufts = [];
+      for (let x = 0; x < W; x++) {
+        far[x] = Math.round(G - 4 - (Math.pow(f1(x), 1.3) * 0.82 + f2(x) * 0.18) * span * 0.62);
+        mid[x] = Math.round(G - 2 - (m1(x) * 0.8 + m2(x) * 0.2) * span * 0.22);
+        near[x] = Math.round(G - n1(x) * 3);
+        tufts[x] = tr() < 0.45 ? 1 + Math.floor(tr() * 3) : 0;
+      }
+      const r = rng(7);
+      stars = Array.from({ length: Math.round(W * span / 240) }, () => ({ x: Math.floor(r() * W), y: TOP + Math.floor(r() * span * 0.85), p: r() * 6.28, s: 0.6 + r() * 1.8, big: r() < 0.12 }));
+      clouds = Array.from({ length: Math.max(3, Math.round(W / 70)) }, () => makeCloud(r, r() * W));
+      flies = Array.from({ length: Math.max(8, Math.round(W / 20)) }, () => ({ x: r() * W, y: G - 14 + r() * (H - G + 10), vx: (r() - 0.5) * 6, vy: (r() - 0.5) * 4, p: r() * 6.28 }));
+      bloom = Array.from({ length: 14 }, () => r());
+      build();
+      draw(performance.now());
+    }
+
+    function build() {
+      pal = palette();
+      builtMin = Math.floor(Date.now() / 60000);
+      const img = bctx.createImageData(W, H), d = img.data;
+      const put = (x, y, c, a = 1) => {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        const i = (y * W + x) * 4;
+        if (a >= 1) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; }
+        else { d[i] += (c[0] - d[i]) * a; d[i + 1] += (c[1] - d[i + 1]) * a; d[i + 2] += (c[2] - d[i + 2]) * a; }
+        d[i + 3] = 255;
+      };
+      // sky: banded gradient with ordered dithering
+      const steps = 12;
+      for (let y = 0; y < Math.min(H, G + 3); y++) {
+        const f = clamp(y / G, 0, 1);
+        for (let x = 0; x < W; x++) put(x, y, mix(pal.top, pal.hor, Math.min(steps, Math.floor(f * steps + BAYER[(y & 3) * 4 + (x & 3)])) / steps));
+      }
+      // sun or moon, on an arc across the sky
+      const span = G - TOP, R = P === 3 ? 4 : 5;
+      const orb = (cx, cy, col) => {
+        for (let y = -R - 7; y <= R + 7; y++) for (let x = -R - 7; x <= R + 7; x++) {
+          const dd = Math.hypot(x, y);
+          if (dd <= R) put(cx + x, cy + y, col);
+          else if (dd <= R + 7 && ((x + y) & 1) === 0) put(cx + x, cy + y, col, 0.3 * (1 - (dd - R) / 7));
+        }
+      };
+      if (pal.elev > -0.06) {
+        const p = clamp((pal.h - 6) / 13.5, 0, 1);
+        orb(Math.round(W * (0.06 + 0.88 * p)), Math.round(G - 3 - Math.sin(Math.PI * p) * (span - 14)), pal.sun);
+      } else {
+        const p = clamp(((pal.h < 6 ? pal.h + 24 : pal.h) - 19.5) / 10.5, 0, 1);
+        const mx = Math.round(W * (0.08 + 0.84 * p)), my = Math.round(G - 6 - Math.sin(Math.PI * p) * (span - 14));
+        orb(mx, my, hex('#e8ecff'));
+        const shade = mix(pal.top, pal.hor, clamp((my - 1) / G, 0, 1));
+        for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x, y) <= R - 0.5) put(mx + x + 2, my + y - 1, shade);
+      }
+      // mountain and hill layers, each with a lit rim
+      const layer = (ridge, col, seed) => {
+        const tr = rng(seed), rim = mix(col, pal.light, 0.35), dark = mix(col, [0, 0, 0], 0.14);
+        for (let x = 0; x < W; x++) {
+          for (let y = Math.max(0, ridge[x]); y < Math.min(H, G + 3); y++) put(x, y, col);
+          put(x, ridge[x], rim);
+        }
+        for (let i = 0; i < W * 2; i++) {
+          const x = Math.floor(tr() * W), y = ridge[x] + 2 + Math.floor(tr() * Math.max(1, G - ridge[x]));
+          if (y < G) put(x, y, dark);
+        }
+      };
+      layer(far, pal.far, 51);
+      // snow on the highest peaks
+      const snow = mix(pal.far, pal.light, 0.55), snowLine = G - span * 0.42;
+      for (let x = 0; x < W; x++) if (far[x] < snowLine) for (let k = 1; k < 3; k++) if (((x + k) & 1) === 0 || k === 1) put(x, far[x] + k, snow);
+      layer(mid, pal.mid, 52);
+      // near meadow fading into dark ground
+      for (let x = 0; x < W; x++) {
+        for (let y = near[x]; y < H; y++) {
+          const f = clamp((y - near[x]) / Math.max(1, H - G), 0, 1);
+          put(x, y, mix(pal.near, pal.deep, Math.min(6, Math.floor(f * 6 + BAYER[(y & 3) * 4 + (x & 3)])) / 6));
+        }
+        put(x, near[x], mix(pal.near, pal.grass, 0.55));
+      }
+      bctx.putImageData(img, 0, 0);
+    }
+
+    function stage() { return level >= 9 ? 4 : level >= 6 ? 3 : level >= 4 ? 2 : level >= 2 ? 1 : 0; }
+    function blob(cx, cy, r) {
+      const lit = [], shade = [];
+      ctx.fillStyle = css(pal.leaf);
+      for (let y = -r; y <= r; y++) {
+        const half = Math.floor(Math.sqrt(r * r - y * y) + 0.35);
+        ctx.fillRect(cx - half, cy + y, half * 2 + 1, 1);
+        for (let x = -half; x <= half; x++) {
+          if (x + y < -r * 0.6) lit.push(cx + x, cy + y);
+          else if (y > r * 0.45 || x + y > r * 0.9) shade.push(cx + x, cy + y);
+        }
+      }
+      ctx.fillStyle = css(pal.leafHi);
+      for (let i = 0; i < lit.length; i += 2) ctx.fillRect(lit[i], lit[i + 1], 1, 1);
+      ctx.fillStyle = css(pal.leafLo);
+      for (let i = 0; i < shade.length; i += 2) ctx.fillRect(shade[i], shade[i + 1], 1, 1);
+    }
+    function drawTree(t) {
+      const tx = Math.round(W * (W * P < 700 ? 0.84 : 0.8)), base = near[clamp(tx, 0, W - 1)];
+      const s = stage(), sway = still ? 0 : Math.round(Math.sin(t * 0.9) * 0.6);
+      ctx.fillStyle = css(pal.trunk);
+      if (s === 0) {
+        ctx.fillRect(tx, base - 3, 1, 3);
+        ctx.fillStyle = css(pal.leafHi);
+        ctx.fillRect(tx - 1 + sway, base - 4, 1, 1); ctx.fillRect(tx + 1 + sway, base - 4, 1, 1); ctx.fillRect(tx + sway, base - 5, 1, 1);
+        return { x: tx, y: base - 6, s };
+      }
+      const tw = [1, 1, 2, 3, 4][s], th = [3, 6, 9, 13, 16][s], cr = [0, 3, 6, 8, 11][s];
+      ctx.fillRect(tx - (tw >> 1), base - th, tw, th);
+      if (s >= 3) ctx.fillRect(tx - (tw >> 1) - 1, base - 1, tw + 2, 1);
+      const cy = base - th - Math.round(cr * 0.5);
+      const blobs = [[0, 0, cr]];
+      if (s >= 2) blobs.push([-Math.round(cr * 0.75), Math.round(cr * 0.35), Math.round(cr * 0.62)], [Math.round(cr * 0.75), Math.round(cr * 0.4), Math.round(cr * 0.6)]);
+      if (s >= 4) blobs.push([-Math.round(cr * 0.3), -Math.round(cr * 0.55), Math.round(cr * 0.6)]);
+      for (const [bx, by, r] of blobs) blob(tx + bx + sway, cy + by, r);
+      if (s >= 4) {
+        ctx.fillStyle = css(mix(hex('#ff9cc2'), pal.leafLo, pal.night * 0.5));
+        for (let i = 0; i < bloom.length; i += 2) ctx.fillRect(tx + sway + Math.round((bloom[i] - 0.5) * cr * 1.8), cy + Math.round((bloom[i + 1] - 0.5) * cr * 1.4), 1, 1);
+      }
+      return { x: tx + sway, y: cy, s };
+    }
+    function drawGround(t) {
+      // grass tufts sway along the near ridge
+      ctx.fillStyle = css(pal.grass, 0.85);
+      for (let x = 0; x < W; x += 2) {
+        const h = tufts[x];
+        if (!h) continue;
+        const y = near[x], sway = !still && Math.sin(t * 1.7 + x * 0.4) > 0.55 ? 1 : 0;
+        if (h > 1) ctx.fillRect(x, y - h + 1, 1, h - 1);
+        ctx.fillRect(x + sway, y - h, 1, 1);
+      }
+      anchor = drawTree(t);
+      // one flower per habit checked today
+      for (let i = 0; i < flowers; i++) {
+        const side = i % 2 ? 1 : -1, x = clamp(anchor.x + side * (5 + anchor.s * 2 + Math.floor(i / 2) * 5 + (i % 3)), 1, W - 2), y = near[x];
+        ctx.fillStyle = css(pal.grass);
+        ctx.fillRect(x, y - 2, 1, 2);
+        ctx.fillStyle = css(mix(FLOWER[i % FLOWER.length], pal.leafLo, pal.night * 0.45));
+        ctx.fillRect(x - 1, y - 3, 3, 1); ctx.fillRect(x, y - 4, 1, 1);
+        ctx.fillStyle = 'rgba(255,248,220,.95)';
+        ctx.fillRect(x, y - 3, 1, 1);
+      }
+    }
+
+    function spawnFlock() {
+      const dir = Math.random() < 0.5 ? 1 : -1, n = 2 + Math.floor(Math.random() * 3), y0 = TOP + 4 + Math.random() * (G - TOP) * 0.4, v = 13 + Math.random() * 5;
+      for (let i = 0; i < n; i++) birds.push({ x: dir > 0 ? -6 - i * 7 : W + 6 + i * 7, y: y0 + (i % 2) * 3 + i, vx: dir * v, ph: Math.random() * 6 });
+    }
+    function step(dt, t) {
+      for (const c of clouds) { c.x += c.v * dt; if (c.x > W + 4) Object.assign(c, makeCloud(Math.random, -46 - Math.random() * 30)); }
+      nextBirds -= dt;
+      if (nextBirds <= 0) { if (pal.day > 0.5) spawnFlock(); nextBirds = 18 + Math.random() * 24; }
+      for (const b of birds) b.x += b.vx * dt;
+      birds = birds.filter(b => b.x > -60 && b.x < W + 60);
+      for (const f of flies) {
+        f.vx = clamp(f.vx + (Math.random() - 0.5) * 12 * dt, -4, 4); f.vy = clamp(f.vy + (Math.random() - 0.5) * 10 * dt, -3, 3);
+        f.x = (f.x + f.vx * dt + W) % W; f.y += f.vy * dt;
+        if (f.y < G - 16 || f.y > H - 2) f.vy *= -1;
+      }
+      for (const q of parts) { q.vy += 55 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; }
+      parts = parts.filter(q => q.life > 0);
+    }
+    function draw(now) {
+      if (!W || !pal) return;
+      const t = now / 1000;
+      ctx.drawImage(bgc, 0, 0);
+      if (pal.night > 0.05) for (const s of stars) {
+        if (s.y >= far[s.x] - 1) continue;
+        const tw = still ? 0.8 : 0.55 + 0.45 * Math.sin(t * s.s + s.p), a = pal.night * tw;
+        ctx.fillStyle = `rgba(235,240,255,${a.toFixed(3)})`;
+        ctx.fillRect(s.x, s.y, 1, 1);
+        if (s.big && tw > 0.75) { ctx.fillStyle = `rgba(235,240,255,${(a * 0.4).toFixed(3)})`; ctx.fillRect(s.x - 1, s.y, 3, 1); ctx.fillRect(s.x, s.y - 1, 1, 3); }
+      }
+      const hi = css(pal.cloud, 0.5 + 0.42 * pal.day), lo = css(pal.cloudLo, 0.45 + 0.4 * pal.day);
+      for (const c of clouds) {
+        const x0 = Math.round(c.x);
+        ctx.fillStyle = hi;
+        for (const [dx, dy, w, h] of c.rects) ctx.fillRect(x0 + dx, c.y + dy, w, h);
+        ctx.fillStyle = lo;
+        ctx.fillRect(x0 + 1, c.y + c.h - 1, c.w - 2, 1);
+      }
+      ctx.fillStyle = css(pal.bird, 0.85);
+      for (const b of birds) {
+        const x = Math.round(b.x), y = Math.round(b.y);
+        const up = (Math.floor(t * 4 + b.ph) & 1) === 0;
+        if (up) { ctx.fillRect(x, y, 1, 1); ctx.fillRect(x + 4, y, 1, 1); ctx.fillRect(x + 1, y + 1, 1, 1); ctx.fillRect(x + 3, y + 1, 1, 1); }
+        else { ctx.fillRect(x, y + 1, 2, 1); ctx.fillRect(x + 3, y + 1, 2, 1); }
+        ctx.fillRect(x + 2, y + 2, 1, 1);
+      }
+      drawGround(t);
+      if (pal.night > 0.3) for (const f of flies) {
+        const a = pal.night * Math.max(0, Math.sin(t * 2 + f.p));
+        if (a < 0.05) continue;
+        const x = Math.round(f.x), y = Math.round(f.y);
+        ctx.fillStyle = `rgba(214,255,122,${(a * 0.22).toFixed(3)})`; ctx.fillRect(x - 1, y - 1, 3, 3);
+        ctx.fillStyle = `rgba(234,255,170,${a.toFixed(3)})`; ctx.fillRect(x, y, 1, 1);
+      }
+      for (const q of parts) {
+        ctx.globalAlpha = clamp(q.life / q.max, 0, 1);
+        ctx.fillStyle = q.c;
+        const s = q.life > q.max * 0.6 ? 2 : 1;
+        ctx.fillRect(Math.round(q.x), Math.round(q.y), s, s);
+      }
+      ctx.globalAlpha = 1;
+    }
+    function loop(now) {
+      requestAnimationFrame(loop);
+      if (now - last < 48) return;
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (Math.floor(Date.now() / 60000) !== builtMin) build();
+      step(dt, now / 1000);
+      draw(now);
+    }
+    function firework() {
+      const x = W * (0.12 + Math.random() * 0.76), y = TOP + 6 + Math.random() * (G - TOP) * 0.45;
+      const cols = ['#ffd166', '#ff719e', '#62e3a4', '#b48cff', '#66adff', '#ffffff'], c = cols[Math.floor(Math.random() * cols.length)];
+      for (let i = 0; i < 36; i++) {
+        const a = i / 36 * Math.PI * 2, v = 22 + Math.random() * 14;
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 8, life: 1 + Math.random() * 0.5, max: 1.5, c: i % 4 ? c : '#ffffff' });
+      }
+    }
+    function burst(kind) {
+      if (still || !W) return;
+      if (kind === 'level') { for (let k = 0; k < 4; k++) setTimeout(firework, k * 280); return; }
+      const o = anchor || { x: W * 0.8, y: G - 10 };
+      const cols = kind === 'habit' ? ['#62e3a4', '#ff719e', '#ffffff'] : ['#ffd166', '#62e3a4', '#ffffff'];
+      for (let i = 0; i < 26; i++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.7, v = 32 + Math.random() * 45;
+        parts.push({ x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.8 + Math.random() * 0.7, max: 1.5, c: cols[i % cols.length] });
+      }
+      if (parts.length > 400) parts.splice(0, parts.length - 400);
+    }
+    function setStats(L, n) {
+      level = L; flowers = Math.min(n, 12);
+      if (still && W) draw(performance.now());
+    }
+    function init() {
+      layout();
+      let rt = 0;
+      window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 150); });
+      if (still) setInterval(() => { build(); draw(performance.now()); }, 60000);
+      else { last = performance.now(); requestAnimationFrame(loop); }
+    }
+    return { init, layout, burst, setStats };
+  })();
+
+  /* ================= saving ================= */
+  const Save = { mode: 'loading', refs: null, pend: {}, error: null, slow: false, confirmed: false };
+  const isPending = key => !!Save.pend[key];
+
+  function errText(e) {
+    const c = e && e.code;
+    if (c === 'quota_exceeded') return ['Storage is full', 'Full'];
+    if (c === 'resource_exhausted') return ['Saving too fast, slow down', 'Busy'];
+    if (c === 'invalid_argument') return ["This view can't save changes", 'Read-only'];
+    if (c === 'revoked' || c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return ['Saving is off in this view', 'Off'];
+    if (c === 'local') return ['This browser blocked saving', 'Blocked'];
+    return ["Couldn't save. Your next change retries", 'Error'];
+  }
+  function schedule(key, fn, delay = 650) {
+    const p = Save.pend[key] || (Save.pend[key] = { timer: null, busy: false, again: false, fn: null });
+    p.fn = fn;
+    clearTimeout(p.timer);
+    p.timer = setTimeout(() => { p.timer = null; flush(key); }, delay);
+    paintStatus();
+  }
+  async function flush(key) {
+    const p = Save.pend[key];
+    if (!p) return;
+    if (p.busy) { p.again = true; return; }
+    p.busy = true;
+    paintStatus();
+    try {
+      await p.fn();
+      Save.error = null;
+    } catch (e) {
+      if (e && (e.code === 'unavailable' || e.code === 'resource_exhausted')) {
+        await sleep(900 + Math.random() * 900);
+        try { await p.fn(); Save.error = null; } catch (e2) { Save.error = errText(e2); }
+      } else Save.error = errText(e);
+    }
+    p.busy = false;
+    if (p.again) { p.again = false; flush(key); return; }
+    if (!p.timer) delete Save.pend[key];
+    paintStatus();
+  }
+  function flushAll() {
+    for (const k of Object.keys(Save.pend)) { const p = Save.pend[k]; if (p.timer) { clearTimeout(p.timer); p.timer = null; flush(k); } }
+  }
+  function persistLocal() {
+    schedule('local', async () => {
+      try { localStorage.setItem(LS_KEY, JSON.stringify({ config: S.config, days: S.days, quests: S.quests })); }
+      catch (_) { throw { code: 'local' }; }
+    }, 250);
+  }
+  function persistConfig() {
+    if (Save.mode === 'local') return persistLocal();
+    if (Save.mode === 'cloud') schedule('config', () => Save.refs.profile.set({ ...clone(S.config), updatedAt: Date.now() }));
+  }
+  function persistQuests() {
+    if (Save.mode === 'local') return persistLocal();
+    if (Save.mode === 'cloud') schedule('quests', () => Save.refs.quests.set({ items: clone(S.quests), updatedAt: Date.now() }));
+  }
+  function persistDay(k) {
+    if (Save.mode === 'local') return persistLocal();
+    if (Save.mode === 'cloud') schedule('day:' + k, () => Save.refs.days.doc(k).set({ ...clone(getDay(k)), updatedAt: Date.now() }));
+  }
+
+  function unlock() { const m = $('#screens'); m.inert = false; m.removeAttribute('aria-busy'); }
+
+  function startLocal() {
+    Save.mode = 'local';
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) { const o = JSON.parse(raw); S.config = normConfig(o.config); S.days = normDays(o.days); S.quests = normQuests(o.quests); }
+    } catch (_) { /* storage blocked: start fresh */ }
+    S.loaded = true; Save.confirmed = true;
+    S.view = S.lastToday = todayKey();
+    unlock();
+    renderAll();
+  }
+
+  const seen = { config: false, quests: false, days: false };
+  const sure = { config: false, quests: false, days: false };
+  const resubbed = {};
+  function onData(name, meta, apply) {
+    let changed = false;
+    try { changed = apply(); } catch (err) { console.error(err); }
+    seen[name] = true;
+    if (!meta || !meta.fromCache) sure[name] = true;
+    let first = false;
+    if (!S.loaded && seen.config && seen.quests && seen.days) {
+      S.loaded = true; first = true;
+      S.view = S.lastToday = todayKey();
+      unlock();
+    }
+    if (!Save.confirmed && sure.config && sure.quests && sure.days) { Save.confirmed = true; Save.slow = false; }
+    if (S.loaded && (changed || first)) renderAll(); else paintStatus();
+  }
+  function subscribe(name) {
+    const R = Save.refs;
+    const onErr = e => {
+      Save.error = errText(e);
+      paintStatus();
+      if (e && e.code === 'unavailable' && !resubbed[name]) { resubbed[name] = true; setTimeout(() => subscribe(name), 4000); }
+    };
+    if (name === 'config') {
+      R.profile.onSnapshot(snap => onData('config', snap.metadata, () => {
+        if (isPending('config')) return false;
+        const next = snap.exists ? normConfig(snap.data()) : defaults();
+        if (canon(next) === canon(S.config)) return false;
+        S.config = next; return true;
+      }), onErr);
+    } else if (name === 'quests') {
+      R.quests.onSnapshot(snap => onData('quests', snap.metadata, () => {
+        if (isPending('quests')) return false;
+        const next = snap.exists ? normQuests((snap.data() || {}).items) : [];
+        if (canon(next) === canon(S.quests)) return false;
+        S.quests = next; return true;
+      }), onErr);
+    } else {
+      R.days.onSnapshot(qs => onData('days', qs.metadata, () => {
+        const next = {};
+        for (const d of qs.docs) if (d.exists && /^\d{4}-\d{2}-\d{2}$/.test(d.id)) next[d.id] = normDay(d.id, d.data());
+        for (const k of Object.keys(S.days)) if (isPending('day:' + k)) next[k] = S.days[k];
+        if (canon(next) === canon(S.days)) return false;
+        S.days = next; return true;
+      }), onErr);
+    }
+  }
+  async function initStore() {
+    const c = window.claude;
+    let db = null, user = null, id = null;
+    if (c && typeof c.use === 'function') {
+      try { [db, user] = await Promise.all([c.use('db'), c.use('user')]); } catch (_) { db = null; }
+    }
+    if (db && user) { try { id = await user.id(); } catch (_) { id = null; } }
+    if (!db || !id) return startLocal();
+    try {
+      const base = 'data/users/' + id;
+      const profile = db.doc(base + '/profile');
+      Save.refs = { profile, quests: db.doc(base + '/quests'), days: profile.collection('days') };
+    } catch (_) { return startLocal(); }
+    Save.mode = 'cloud';
+    paintStatus();
+    setTimeout(() => { if (!Save.confirmed) { Save.slow = true; unlock(); paintStatus(); } }, 10000);
+    subscribe('config'); subscribe('quests'); subscribe('days');
+  }
+
+  function paintStatus() {
+    const el = $('#save-chip');
+    let long, short, st;
+    const busy = Object.keys(Save.pend).length > 0;
+    if (Save.error) { [long, short] = Save.error; st = 'err'; }
+    else if (Save.mode === 'loading' || (Save.mode === 'cloud' && !S.loaded)) {
+      if (Save.slow) { long = "Can't reach your save yet"; short = 'Offline'; st = 'warn'; }
+      else { long = 'Loading your save'; short = 'Loading'; st = 'busy'; }
+    }
+    else if (busy) { long = 'Saving'; short = 'Saving'; st = 'busy'; }
+    else if (Save.mode === 'local') {
+      if (STANDALONE) { long = 'Saved on this device'; short = 'Saved'; st = 'ok'; }
+      else { long = 'Saved on this device only'; short = 'Local'; st = 'local'; }
+    }
+    else if (Save.slow) { long = 'May be out of date'; short = 'Stale'; st = 'warn'; }
+    else { long = 'Saved'; short = 'Saved'; st = 'ok'; }
+    el.dataset.state = st;
+    el.title = long;
+    el.innerHTML = `<span class="long">${esc(long)}</span><span class="short">${esc(short)}</span>`;
+  }
+
+  /* ================= rendering ================= */
+  function keepFocus(fn) {
+    const a = document.activeElement;
+    const id = a && a !== document.body ? a.id : '';
+    let s = null, e = null;
+    try { s = a.selectionStart; e = a.selectionEnd; } catch (_) {}
+    fn();
+    if (!id) return;
+    const n = document.getElementById(id);
+    if (n && n !== a) { n.focus({ preventScroll: true }); try { if (s != null) n.setSelectionRange(s, e); } catch (_) {} }
+  }
+  function renderAll() {
+    keepFocus(() => {
+      paintHud();
+      if (S.tab === 'today') renderToday();
+      else if (S.tab === 'history') renderHistory();
+      else renderWeights();
+    });
+    paintStatus();
+  }
+
+  function paintHud() {
+    const xp = totalXP(), L = levelOf(xp), base = levelBase(L), need = 100 * L;
+    $('#lv-num').textContent = L;
+    $('#lv-title').textContent = titleOf(L);
+    $('#xp-text').textContent = `${xp - base} / ${need}`;
+    $('#xp-text').title = `${xp} XP total`;
+    paintBlocks($('#xpbar'), (xp - base) / need * 10);
+    Scene.setStats(L, Object.keys(getDay(todayKey()).habits).length);
+  }
+
+  /* ---------- today ---------- */
+  function renderToday() {
+    const k = S.view, today = todayKey();
+    const diff = dayDiff(k, today);
+    $('#day-title').textContent = k === today ? 'Today' : fmtDate(k, { weekday: 'long' });
+    $('#day-sub').textContent = fmtDate(k, { weekday: 'short', month: 'short', day: 'numeric' }) + (k === today ? '' : ' · ' + (diff === 1 ? 'Yesterday' : diff + ' days ago'));
+    $('#next-day').disabled = k >= today;
+    $('#jump-today').hidden = k === today;
+    renderLog();
+    renderQuests();
+    renderHabits();
+    paintScores();
+  }
+
+  function timeRow(s, val) {
+    return `<div class="logrow" data-stat="${s.id}">
+      <div class="logrow-top"><span class="logname">${esc(s.name || 'Untitled')}</span><span class="pts" data-pts></span></div>
+      <div class="ctl">
+        <button type="button" class="btn step" id="dn-${s.id}" data-act="step" data-stat="${s.id}" data-d="-15" aria-label="Remove 15 minutes of ${esc(s.name)}">−15</button>
+        <label class="minbox"><input id="in-${s.id}" class="mins" data-stat="${s.id}" type="number" inputmode="numeric" min="0" max="1440" step="5" value="${val}" aria-label="${esc(s.name)}, minutes"><span>min</span></label>
+        <button type="button" class="btn step" id="up-${s.id}" data-act="step" data-stat="${s.id}" data-d="15" aria-label="Add 15 minutes of ${esc(s.name)}">+15</button>
+        <span class="hint" data-hint></span>
+      </div>
+      <div class="segs" data-bar aria-hidden="true">${'<i></i>'.repeat(10)}</div>
+    </div>`;
+  }
+  function rateRow(s, val) {
+    const btns = Array.from({ length: 10 }, (_, i) => {
+      const n = i + 1;
+      return `<button type="button" role="radio" id="rt-${s.id}-${n}" data-act="rate" data-stat="${s.id}" data-n="${n}" aria-checked="${val === n}" aria-label="${n} of 10, ${MOOD[n]}">${n}</button>`;
+    }).join('');
+    return `<div class="logrow" data-stat="${s.id}">
+      <div class="logrow-top"><span class="logname">${esc(s.name || 'Untitled')}</span><span class="pts" data-pts></span></div>
+      <div class="ctl"><div class="rate" role="radiogroup" aria-label="${esc(s.name)} rating">${btns}</div><span class="hint" data-hint></span></div>
+    </div>`;
+  }
+  function renderLog() {
+    const day = getDay(S.view);
+    for (const side of ['prod', 'fun']) {
+      const stats = S.config.stats.filter(s => s.side === side);
+      $('#log-' + side).innerHTML = stats.length
+        ? stats.map(s => s.kind === 'time' ? timeRow(s, day.v[s.id] || 0) : rateRow(s, day.v[s.id] || 0)).join('')
+        : `<p class="empty">No ${side === 'prod' ? 'productivity' : 'enjoyment'} stats yet. Add some on the <a href="#weights">Weights</a> tab.</p>`;
+    }
+  }
+  function paintScores() {
+    const day = getDay(S.view);
+    const P = sideScore(day, 'prod'), F = sideScore(day, 'fun'), D = dayScore(day), logged = dayLogged(day);
+    $('#score-day').textContent = fmt1(D);
+    paintBlocks($('#meter-day'), D);
+    const [g, tier] = grade(D, logged);
+    $('#grade').textContent = g;
+    $('#score-hero').dataset.tier = tier;
+    $('#score-prod').textContent = P.active ? fmt1(P.score) : '–';
+    $('#score-fun').textContent = F.active ? fmt1(F.score) : '–';
+    paintBlocks($('#meter-prod'), P.score);
+    paintBlocks($('#meter-fun'), F.score);
+    $('#day-xp').textContent = '+' + dayXP(day);
+    $('#day-xp-when').textContent = S.view === todayKey() ? 'today' : 'this day';
+    $('#mix-note').textContent = `${S.config.balance}% productivity, ${100 - S.config.balance}% enjoyment`;
+    for (const part of [...P.parts, ...F.parts]) {
+      const s = part.stat;
+      const row = document.querySelector(`.logrow[data-stat="${s.id}"]`);
+      if (!row) continue;
+      row.querySelector('[data-pts]').innerHTML = s.weight ? `<b>${fmt1(part.got)}</b> / ${fmt1(part.max)} pts` : 'not counted';
+      const v = day.v[s.id] || 0;
+      const hint = row.querySelector('[data-hint]');
+      if (s.kind === 'time') {
+        hint.textContent = `${hm(v)} of ${hm(s.goal)}`;
+        paintBlocks(row.querySelector('[data-bar]'), part.prog * 10);
+        const input = row.querySelector('input.mins');
+        if (input && document.activeElement !== input && +input.value !== v) input.value = v;
+      } else {
+        hint.textContent = v ? `${MOOD[v]}` : 'tap to rate';
+        $$('[data-act="rate"]', row).forEach(b => { const n = +b.dataset.n; b.classList.toggle('on', n <= v); b.setAttribute('aria-checked', String(n === v)); });
+      }
+    }
+    paintHud();
+  }
+
+  function renderQuests() {
+    const open = S.quests;
+    $('#quest-count').textContent = open.length ? `${open.length} open` : '';
+    $('#quest-list').innerHTML = open.length
+      ? open.map(q => `<li class="item">
+          <button type="button" class="tick" id="qt-${q.id}" data-act="quest-done" data-id="${q.id}" aria-pressed="false" aria-label="Complete quest: ${esc(q.text)}">${ICON.check}</button>
+          <span class="item-text">${esc(q.text)}</span><span class="xpchip">${q.xp} XP</span>
+          <button type="button" class="x" data-act="quest-del" data-id="${q.id}" aria-label="Delete quest: ${esc(q.text)}">${ICON.x}</button>
+        </li>`).join('')
+      : `<li class="empty">No open quests. Add what you need to get done today, then tick each one off for XP.</li>`;
+    const done = getDay(S.view).quests;
+    $('#done-wrap').hidden = !done.length;
+    $('#done-title').textContent = `Cleared ${S.view === todayKey() ? 'today' : 'this day'} · +${sum(done.map(q => q.xp))} XP`;
+    $('#quest-done').innerHTML = done.map(q => `<li class="item done">
+        <button type="button" class="tick" data-act="quest-undo" data-id="${q.id}" aria-pressed="true" aria-label="Move back to open quests: ${esc(q.text)}">${ICON.check}</button>
+        <span class="item-text">${esc(q.text)}</span><span class="xpchip">+${q.xp} XP</span>
+      </li>`).join('');
+  }
+
+  function renderHabits() {
+    const hs = S.config.habits, k = S.view;
+    $('#habit-list').innerHTML = hs.length
+      ? hs.map(h => {
+          const on = habitOn(k, h.id);
+          const st = streakBack(k, x => habitOn(x, h.id));
+          const week = Array.from({ length: 7 }, (_, i) => `<i class="${habitOn(addDays(k, i - 6), h.id) ? 'on' : ''}"></i>`).join('');
+          return `<li class="item">
+            <button type="button" class="tick" id="hb-${h.id}" data-act="habit" data-id="${h.id}" aria-pressed="${on}" aria-label="${esc(h.name || 'Untitled')}">${ICON.check}</button>
+            <span class="item-text">${esc(h.name || 'Untitled')}</span>
+            <span class="streak${st ? '' : ' cold'}" title="${st}-day streak">${ICON.flame}${st}</span>
+            <span class="week" title="Last 7 days" aria-hidden="true">${week}</span>
+          </li>`;
+        }).join('')
+      : `<li class="empty">No habits yet. Add one below.</li>`;
+  }
+
+  /* ---------- history ---------- */
+  function renderHistory() {
+    const today = todayKey();
+    const logged = Object.keys(S.days).filter(k => k <= today && dayLogged(S.days[k])).sort();
+    $('#hist-empty').hidden = logged.length > 0;
+    const last7 = logged.filter(k => dayDiff(k, today) < 7);
+    const avg7 = last7.length ? sum(last7.map(k => dayScore(S.days[k]))) / last7.length : null;
+    let best = null;
+    for (const k of logged) { const s = dayScore(S.days[k]); if (!best || s > best.s) best = { k, s }; }
+    const isLogged = k => dayLogged(S.days[k]);
+    const streak = streakBack(today, isLogged);
+    const bestRun = bestStreak(isLogged);
+    const quests = sum(logged.map(k => S.days[k].quests.length));
+    const checks = sum(logged.map(k => Object.keys(S.days[k].habits).length));
+    const xp = totalXP(), L = levelOf(xp);
+    const tiles = [
+      ['7-day average', avg7 == null ? '–' : fmt1(avg7), last7.length ? `over ${last7.length} logged day${last7.length > 1 ? 's' : ''}` : 'no days logged this week'],
+      ['Best day', best ? fmt1(best.s) : '–', best ? fmtDate(best.k, { weekday: 'short', month: 'short', day: 'numeric' }) : 'no days yet'],
+      ['Log streak', String(streak), `days in a row · best ${bestRun}`],
+      ['Quests cleared', String(quests), 'all time'],
+      ['Habit check-ins', String(checks), `${HABIT_XP} XP each`],
+      ['Total XP', String(xp), `Level ${L} · ${titleOf(L)}`],
+    ];
+    $('#tiles').innerHTML = tiles.map(([l, v, s]) => `<div class="card tile"><span class="label">${l}</span><span class="val">${v}</span><span class="sub">${esc(s)}</span></div>`).join('');
+
+    $('#bars').innerHTML = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)).map(k => {
+      const d = getDay(k), P = sideScore(d, 'prod').score, F = sideScore(d, 'fun').score, on = dayLogged(d), ds = dayScore(d);
+      const label = `${fmtDate(k, { weekday: 'long', month: 'short', day: 'numeric' })}: ${on ? `day ${fmt1(ds)}, productivity ${fmt1(P)}, enjoyment ${fmt1(F)}` : 'nothing logged'}`;
+      return `<button type="button" class="bar${k === today ? ' is-today' : ''}" data-act="goto-day" data-date="${k}" aria-label="${esc(label)}" title="${esc(label)}">
+        <span class="bar-num">${on ? fmt1(ds) : ''}</span>
+        <span class="bar-cols"><span class="col c-prod">${blocks10(P)}</span><span class="col c-fun">${blocks10(F)}</span></span>
+        <span class="bar-day">${fmtDate(k, { weekday: 'narrow' })}</span>
+        <span class="bar-date">${parseKey(k).getDate()}</span>
+      </button>`;
+    }).join('');
+    applyF($('#bars'));
+
+    renderHeat(today);
+
+    const hs = S.config.habits;
+    $('#hh').innerHTML = hs.length
+      ? hs.map(h => {
+          const test = x => habitOn(x, h.id);
+          const cur = streakBack(today, test), bst = bestStreak(test);
+          const cells = Array.from({ length: 30 }, (_, i) => `<i class="${test(addDays(today, i - 29)) ? 'on' : ''}"></i>`).join('');
+          return `<div class="hh">
+            <div class="hh-head"><span class="item-text">${esc(h.name || 'Untitled')}</span><span class="streak${cur ? '' : ' cold'}" title="Current streak">${ICON.flame}${cur}</span><span class="label">best ${bst}</span></div>
+            <div class="hh-days" aria-hidden="true">${cells}</div>
+          </div>`;
+        }).join('')
+      : `<p class="empty">No habits yet. Add them on the Today or Weights tab.</p>`;
+  }
+
+  function renderHeat(today) {
+    const WEEKS = 15;
+    const dow = (parseKey(today).getDay() + 6) % 7; // Monday = 0
+    const start = addDays(today, -dow - (WEEKS - 1) * 7);
+    const labels = [];
+    let cells = '';
+    for (let w = 0; w < WEEKS; w++) {
+      const mon = addDays(start, w * 7);
+      let label = '';
+      for (let i = 0; i < 7; i++) { const k = addDays(mon, i); if (k.endsWith('-01')) label = fmtDate(k, { month: 'short' }); }
+      labels.push(label);
+      for (let i = 0; i < 7; i++) {
+        const k = addDays(mon, i);
+        if (k > today) { cells += `<span class="hcell future" aria-hidden="true"></span>`; continue; }
+        const d = S.days[k], on = dayLogged(d), s = on ? dayScore(d) : 0;
+        const l = !on ? 0 : s >= 8.5 ? 5 : s >= 7 ? 4 : s >= 5 ? 3 : s >= 2.5 ? 2 : 1;
+        const t = `${fmtDate(k, { weekday: 'short', month: 'short', day: 'numeric' })}: ${on ? fmt1(s) : 'nothing logged'}`;
+        cells += `<button type="button" class="hcell${k === today ? ' today' : ''}" data-l="${l}" data-act="goto-day" data-date="${k}" title="${t}" aria-label="${t}"></button>`;
+      }
+    }
+    if (!labels[0] && !labels[1]) labels[0] = fmtDate(start, { month: 'short' });
+    $('#heat').innerHTML = `
+      <div class="heat-days" aria-hidden="true"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span></span></div>
+      <div class="heat-main">
+        <div class="heat-months" aria-hidden="true">${labels.map(l => `<span>${l}</span>`).join('')}</div>
+        <div class="heat">${cells}</div>
+      </div>`;
+  }
+
+  /* ---------- weights ---------- */
+  function wRow(s, W) {
+    const share = W ? s.weight / W : 0;
+    const picks = Array.from({ length: 11 }, (_, n) => n === 0
+      ? `<button type="button" role="radio" class="off-btn" id="wp-${s.id}-0" data-act="weight" data-stat="${s.id}" data-n="0" aria-checked="${s.weight === 0}" aria-label="Off, not counted" title="Off">${ICON.x}</button>`
+      : `<button type="button" role="radio" class="${n <= s.weight ? 'on' : ''}" id="wp-${s.id}-${n}" data-act="weight" data-stat="${s.id}" data-n="${n}" aria-checked="${s.weight === n}" aria-label="Importance ${n}" title="${n}"></button>`).join('');
+    return `<div class="wrow">
+      <div class="wrow-head">
+        <input id="wn-${s.id}" class="txt" type="text" data-stat-name="${s.id}" value="${esc(s.name)}" maxlength="40" placeholder="Name" aria-label="Stat name">
+        <button type="button" class="del" id="wd-${s.id}" data-act="del-stat" data-stat="${s.id}" aria-label="Delete ${esc(s.name)}">Delete</button>
+      </div>
+      <div class="wrow-body">
+        <span class="kind">${s.kind === 'time' ? 'MINUTES' : 'RATING 1–10'}</span>
+        ${s.kind === 'time' ? `<label class="goal">Daily goal <input id="wg-${s.id}" class="txt" type="number" inputmode="numeric" data-stat-goal="${s.id}" min="5" max="1440" step="5" value="${s.goal}"> min</label>` : ''}
+        <div class="imp"><span class="label">Importance</span><div class="pick" role="radiogroup" aria-label="${esc(s.name)} importance">${picks}</div></div>
+        <span class="share">${s.weight ? `${Math.round(share * 100)}% · ${fmt1(10 * share)} pts` : 'not counted'}</span>
+      </div>
+    </div>`;
+  }
+  function renderWeights() {
+    for (const side of ['prod', 'fun']) {
+      const stats = S.config.stats.filter(s => s.side === side);
+      const W = sum(stats.map(s => s.weight));
+      $('#w-' + side + '-total').textContent = `total importance ${W}`;
+      $('#w-' + side).innerHTML = stats.length ? stats.map(s => wRow(s, W)).join('') : `<p class="empty">No stats on this side yet. Add one below.</p>`;
+    }
+    const r = $('#w-balance');
+    if (document.activeElement !== r) r.value = S.config.balance;
+    paintMix();
+    $('#w-habits').innerHTML = S.config.habits.length
+      ? S.config.habits.map(h => `<li class="item">
+          <input id="wh-${h.id}" class="txt" type="text" data-habit-name="${h.id}" value="${esc(h.name)}" maxlength="60" placeholder="Name" aria-label="Habit name">
+          <button type="button" class="del" id="whd-${h.id}" data-act="del-habit" data-id="${h.id}" aria-label="Delete habit ${esc(h.name)}">Delete</button>
+        </li>`).join('')
+      : `<li class="empty">No habits yet. Add one below.</li>`;
+    $('#w-daystart').value = String(S.config.dayStart);
+    paintExample();
+  }
+  function paintMix() {
+    const b = S.config.balance;
+    $('#mix-p').textContent = b + '%';
+    $('#mix-f').textContent = (100 - b) + '%';
+    $('#w-balance').style.setProperty('--p', b + '%');
+  }
+  function paintExample() {
+    const el = $('#w-example');
+    const s = S.config.stats.find(x => x.kind === 'time' && x.weight > 0);
+    if (!s) { el.textContent = ''; return; }
+    const W = sum(S.config.stats.filter(x => x.side === s.side).map(x => x.weight));
+    const max = 10 * s.weight / W, half = Math.round(s.goal / 2);
+    const sideName = s.side === 'prod' ? 'productivity' : 'enjoyment';
+    el.innerHTML = `Right now: <b>${esc(s.name || 'Untitled')}</b> has importance ${s.weight} out of ${W} on the ${sideName} side, so it's worth <b>${fmt1(max)}</b> of 10 points. Log ${half} of its ${s.goal}-minute goal and you earn <b>${fmt1(max * half / s.goal)}</b>.`;
+  }
+
+  /* ================= feedback ================= */
+  function toast(text) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = text;
+    t.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 1250);
+  }
+  function levelCheck(before) {
+    const L = levelOf(totalXP());
+    if (L > before) {
+      $('#lu-title').textContent = 'LV ' + L;
+      $('#lu-sub').textContent = `You're now a ${titleOf(L)}. Next level at ${levelBase(L + 1)} XP.`;
+      $('#levelup').hidden = false;
+      $('#lu-ok').focus();
+      Scene.burst('level');
+    }
+  }
+  function nudge(el) {
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+    el.focus();
+  }
+  function confirmThen(btn, fn) {
+    if (btn.dataset.armed) { fn(); return; }
+    btn.dataset.armed = '1';
+    const old = btn.textContent;
+    btn.textContent = 'Sure?';
+    btn.classList.add('armed');
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = old; btn.classList.remove('armed'); } }, 3000);
+  }
+
+  /* ================= actions ================= */
+  const findStat = id => S.config.stats.find(s => s.id === id);
+  function setVal(id, val) {
+    const before = levelOf(totalXP());
+    const d = ensureDay(S.view);
+    if (val > 0) d.v[id] = val; else delete d.v[id];
+    persistDay(S.view);
+    paintScores();
+    levelCheck(before);
+  }
+  function setView(k) {
+    const today = todayKey();
+    S.view = k > today ? today : k;
+    renderAll();
+  }
+  function showTab(t) {
+    S.tab = t;
+    for (const x of TABS) {
+      $('#screen-' + x).hidden = x !== t;
+      $('#tab-' + x).setAttribute('aria-selected', String(x === t));
+    }
+    renderAll();
+    Scene.layout();
+  }
+  const tabFromHash = () => { const h = location.hash.replace('#', ''); return TABS.includes(h) ? h : 'today'; };
+  function go(t) { if (location.hash !== '#' + t) location.hash = t; else showTab(t); }
+
+  function addQuest() {
+    const el = $('#quest-text');
+    const text = el.value.trim().slice(0, 140);
+    if (!text) return nudge(el);
+    S.quests.push({ id: newId('q'), text, xp: SIZES[S.size] });
+    el.value = '';
+    persistQuests();
+    renderQuests();
+  }
+  function completeQuest(id) {
+    const i = S.quests.findIndex(q => q.id === id);
+    if (i < 0) return;
+    const before = levelOf(totalXP());
+    const [q] = S.quests.splice(i, 1);
+    ensureDay(S.view).quests.push({ id: q.id, text: q.text, xp: q.xp });
+    persistQuests();
+    persistDay(S.view);
+    toast(`+${q.xp} XP`);
+    Scene.burst('quest');
+    renderQuests();
+    paintScores();
+    levelCheck(before);
+  }
+  function undoQuest(id) {
+    const d = ensureDay(S.view);
+    const i = d.quests.findIndex(q => q.id === id);
+    if (i < 0) return;
+    const [q] = d.quests.splice(i, 1);
+    S.quests.push({ id: q.id, text: q.text, xp: q.xp });
+    persistQuests();
+    persistDay(S.view);
+    renderQuests();
+    paintScores();
+  }
+  function deleteQuest(id) {
+    S.quests = S.quests.filter(q => q.id !== id);
+    persistQuests();
+    renderQuests();
+  }
+  function toggleHabit(id) {
+    const before = levelOf(totalXP());
+    const d = ensureDay(S.view);
+    if (d.habits[id]) delete d.habits[id];
+    else { d.habits[id] = true; toast(`+${HABIT_XP} XP`); Scene.burst('habit'); }
+    persistDay(S.view);
+    renderHabits();
+    paintScores();
+    levelCheck(before);
+  }
+  function addHabit(input) {
+    const name = input.value.trim().slice(0, 60);
+    if (!name) return nudge(input);
+    S.config.habits.push({ id: newId('h'), name });
+    input.value = '';
+    persistConfig();
+    renderAll();
+  }
+  function addStat(side) {
+    const nameEl = $('#add-' + side + '-name'), kindEl = $('#add-' + side + '-kind');
+    const name = nameEl.value.trim().slice(0, 40);
+    if (!name) return nudge(nameEl);
+    const kind = kindEl.value === 'rating' ? 'rating' : 'time';
+    S.config.stats.push({ id: newId('s'), name, side, kind, goal: kind === 'time' ? 60 : 0, weight: 5 });
+    nameEl.value = '';
+    persistConfig();
+    renderAll();
+  }
+
+  /* ================= standalone app: backup + install ================= */
+  let pendingRestore = null, installEvt = null;
+  const backupMsg = t => { $('#backup-msg').textContent = t; };
+  async function saveBackup() {
+    const data = { app: 'blockday', version: 1, exportedAt: new Date().toISOString(), config: S.config, days: S.days, quests: S.quests };
+    const name = `blockday-backup-${todayKey()}.json`;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    // On phones, the share sheet lets you save straight to Files or a drive.
+    if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare) {
+      try {
+        const file = new File([blob], name, { type: 'application/json' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Blockday backup' });
+          backupMsg('Backup ready. Keep it somewhere safe, like Files or your drive.');
+          return;
+        }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    backupMsg(`Downloading ${name}.`);
+  }
+  function readRestore(file) {
+    const r = new FileReader();
+    r.onload = () => {
+      let o = null;
+      try { o = JSON.parse(String(r.result)); } catch (_) { o = null; }
+      if (!o || o.app !== 'blockday' || !o.days || typeof o.days !== 'object') { backupMsg("That file isn't a Blockday backup. Pick a file named like blockday-backup-….json."); return; }
+      pendingRestore = o;
+      const n = Object.keys(normDays(o.days)).length;
+      const when = o.exportedAt ? new Date(o.exportedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'an unknown date';
+      $('#restore-text').textContent = `Replace everything on this device with the backup from ${when}? It has ${n} logged day${n === 1 ? '' : 's'}.`;
+      $('#restore-confirm').hidden = false;
+      backupMsg('');
+    };
+    r.onerror = () => backupMsg("Couldn't read that file. Try picking it again.");
+    r.readAsText(file);
+  }
+  function applyRestore() {
+    const o = pendingRestore;
+    if (!o) return;
+    S.config = normConfig(o.config); S.days = normDays(o.days); S.quests = normQuests(o.quests);
+    S.view = S.lastToday = todayKey();
+    pendingRestore = null;
+    $('#restore-confirm').hidden = true;
+    $('#restore-file').value = '';
+    persistLocal();
+    renderAll();
+    { const n = Object.keys(S.days).length; backupMsg(`Restored ${n} logged day${n === 1 ? "" : "s"} from your backup.`); }
+  }
+  const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function installHidden() { try { return localStorage.getItem('blockday:install-hidden') === '1'; } catch (_) { return false; } }
+  function setInstallBar(kind) {
+    const bar = $('#install-bar');
+    const show = !!kind && STANDALONE && !isInstalled() && !installHidden();
+    if (show) {
+      $('#install-text').textContent = kind === 'ios' ? 'Get the app: tap the Share button, then “Add to Home Screen”.' : 'Get Blockday as an app on this device.';
+      $('#install-go').hidden = kind === 'ios';
+    }
+    if (bar.hidden === !show) return;
+    bar.hidden = !show;
+    Scene.layout();
+  }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; setInstallBar('prompt'); });
+  window.addEventListener('appinstalled', () => { installEvt = null; setInstallBar(null); });
+
+  /* ================= events ================= */
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    if (b.id === 'levelup' && e.target !== b) return; // clicks inside the card go to its button
+    const a = b.dataset.act;
+    switch (a) {
+      case 'tab': go(b.dataset.tab); break;
+      case 'prev': setView(addDays(S.view, -1)); break;
+      case 'next': setView(addDays(S.view, 1)); break;
+      case 'today': setView(todayKey()); break;
+      case 'step': {
+        const id = b.dataset.stat;
+        setVal(id, clamp((getDay(S.view).v[id] || 0) + (+b.dataset.d), 0, 1440));
+        break;
+      }
+      case 'rate': {
+        const id = b.dataset.stat, n = +b.dataset.n;
+        setVal(id, (getDay(S.view).v[id] || 0) === n ? 0 : n);
+        break;
+      }
+      case 'quest-done': completeQuest(b.dataset.id); break;
+      case 'quest-undo': undoQuest(b.dataset.id); break;
+      case 'quest-del': deleteQuest(b.dataset.id); break;
+      case 'size':
+        S.size = b.dataset.size;
+        $$('[data-act="size"]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+        break;
+      case 'habit': toggleHabit(b.dataset.id); break;
+      case 'weight': {
+        const s = findStat(b.dataset.stat);
+        if (s) { s.weight = clamp(+b.dataset.n, 0, 10); persistConfig(); renderAll(); }
+        break;
+      }
+      case 'del-stat':
+        confirmThen(b, () => { S.config.stats = S.config.stats.filter(s => s.id !== b.dataset.stat); persistConfig(); renderAll(); });
+        break;
+      case 'del-habit':
+        confirmThen(b, () => { S.config.habits = S.config.habits.filter(h => h.id !== b.dataset.id); persistConfig(); renderAll(); });
+        break;
+      case 'goto-day': S.view = b.dataset.date; go('today'); window.scrollTo(0, 0); break;
+      case 'dismiss-level': $('#levelup').hidden = true; break;
+      case 'backup': saveBackup(); break;
+      case 'restore-pick': $('#restore-file').click(); break;
+      case 'restore-yes': applyRestore(); break;
+      case 'restore-no':
+        pendingRestore = null;
+        $('#restore-confirm').hidden = true;
+        $('#restore-file').value = '';
+        backupMsg('');
+        break;
+      case 'install-go':
+        if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; setInstallBar(null); }); }
+        break;
+      case 'install-close':
+        try { localStorage.setItem('blockday:install-hidden', '1'); } catch (_) {}
+        setInstallBar(null);
+        break;
+    }
+  });
+
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (t.matches('input.mins')) {
+      const n = parseInt(t.value, 10);
+      setVal(t.dataset.stat, Number.isFinite(n) ? clamp(n, 0, 1440) : 0);
+    } else if (t.dataset.statName) {
+      const s = findStat(t.dataset.statName);
+      if (s) { s.name = t.value.slice(0, 40); persistConfig(); paintExample(); }
+    } else if (t.dataset.statGoal) {
+      const s = findStat(t.dataset.statGoal), n = parseInt(t.value, 10);
+      if (s && Number.isFinite(n) && n >= 5) { s.goal = Math.min(n, 1440); persistConfig(); paintExample(); }
+    } else if (t.dataset.habitName) {
+      const h = S.config.habits.find(x => x.id === t.dataset.habitName);
+      if (h) { h.name = t.value.slice(0, 60); persistConfig(); }
+    } else if (t.id === 'w-balance') {
+      S.config.balance = clamp(Math.round(+t.value / 10) * 10, 0, 100);
+      paintMix();
+      persistConfig();
+    }
+  });
+
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.matches('input.mins')) t.value = getDay(S.view).v[t.dataset.stat] || 0;
+    else if (t.id === 'restore-file') { if (t.files && t.files[0]) readRestore(t.files[0]); }
+    else if (t.dataset.statGoal) { const s = findStat(t.dataset.statGoal); if (s) t.value = s.goal; }
+    else if (t.id === 'w-daystart') {
+      const wasToday = S.view === todayKey();
+      S.config.dayStart = clamp(+t.value, 0, 6);
+      if (wasToday) S.view = todayKey();
+      S.lastToday = todayKey();
+      persistConfig();
+    }
+  });
+
+  document.addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target;
+    if (f.id === 'quest-form') addQuest();
+    else if (f.id === 'habit-form') addHabit($('#habit-text'));
+    else if (f.id === 'w-habit-form') addHabit($('#w-habit-text'));
+    else if (f.classList.contains('addstat')) addStat(f.dataset.side);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('#levelup').hidden) $('#levelup').hidden = true;
+  });
+  window.addEventListener('hashchange', () => showTab(tabFromHash()));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });
+  window.addEventListener('pagehide', flushAll);
+
+  // Roll over to the new day if the app stays open past the day's start hour.
+  setInterval(() => {
+    if (!S.loaded) return;
+    const t = todayKey();
+    if (t !== S.lastToday) { if (S.view === S.lastToday) S.view = t; S.lastToday = t; renderAll(); }
+  }, 60000);
+
+  /* ================= boot ================= */
+  $('#prev-day').innerHTML = ICON.left;
+  $('#next-day').innerHTML = ICON.right;
+  S.view = S.lastToday = todayKey();
+  S.tab = tabFromHash();
+  for (const x of TABS) { $('#screen-' + x).hidden = x !== S.tab; $('#tab-' + x).setAttribute('aria-selected', String(x === S.tab)); }
+  $('#install-close').innerHTML = ICON.x;
+  $('#backup-card').hidden = !STANDALONE;
+  renderAll();
+  Scene.init();
+  initStore();
+  if (STANDALONE && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if (STANDALONE && isIOS) setInstallBar('ios');
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
