@@ -1,4 +1,4 @@
-// Builds both installable apps in this repo.
+// Builds the installable app in this repo.
 // Each app is one source file (it also runs as a Claude artifact), wrapped into an installable page.
 //
 //   node tools/build.mjs
@@ -18,15 +18,8 @@ const APPS = [
     src: 'src/blockday.html',
     title: 'Blockday',
     description: 'Score your days out of 10, clear quests, keep habit streaks and level up.',
+    // quill/ only holds a page saying Quill Quest moved; the app's worker must leave it alone.
     skip: ['quill/'],
-  },
-  {
-    dir: 'quill/',
-    cache: 'quillquest',
-    src: 'quill/src/quillquest.html',
-    title: 'Quill Quest',
-    description: 'A pixel-art quest map for your college essays.',
-    skip: [],
   },
 ];
 
