@@ -1,0 +1,2502 @@
+<title>Quill Quest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Jersey+15&family=Silkscreen&display=swap">
+<style>
+/* Layout: a fixed pixel-art world behind dark, notched HUD panels. Every college is a realm with its own biome (and its own weather); the world map, quest board and stats share the castle meadow. Single dark theme by design. */
+:root{
+  --bg:#0f1530;
+  --panel:rgba(11,15,33,.88);
+  --panel-solid:#0e1329;
+  --panel-hi:rgba(255,255,255,.045);
+  --well:rgba(255,255,255,.05);
+  --well-2:rgba(255,255,255,.09);
+  --edge:rgba(255,255,255,.13);
+  --text:#eef0fa;
+  --muted:#9ca3c7;
+  --dim:#6c7499;
+  --gold:#ffd166;
+  --mint:#62e3a4;
+  --violet:#b48cff;
+  --blue:#66adff;
+  --pink:#ff719e;
+  --orange:#ff9f5c;
+  --danger:#ff6b6b;
+  --on-light:#131830;
+  --st0:#59607f;
+  --st1:#b48cff;
+  --st2:#66adff;
+  --st3:#ffd166;
+  --st4:#62e3a4;
+  --font-display:"Jersey 15","Courier New",monospace;
+  --font-pixel:"Silkscreen","Courier New",monospace;
+  --font-body:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+*{font-synthesis:none}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:rgba(8,11,26,.92)}
+body.noscroll{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:400}
+a{color:var(--gold);text-underline-offset:3px}
+
+/* colour utilities */
+.c-mint{--c:var(--mint)}
+.c-violet{--c:var(--violet)}
+.c-danger{--c:var(--danger)}
+.c-gold{--c:var(--gold)}
+.w-110{width:110px}
+
+/* stage colours */
+.s0{--sc:var(--st0)}
+.s1{--sc:var(--st1)}
+.s2{--sc:var(--st2)}
+.s3{--sc:var(--st3)}
+.s4{--sc:var(--st4)}
+
+/* pixel-notched corners */
+.card,.plate,.toast,.pop-card,.drawer,.sprint{--n:8px;clip-path:polygon(0 var(--n),var(--n) var(--n),var(--n) 0,calc(100% - var(--n)) 0,calc(100% - var(--n)) var(--n),100% var(--n),100% calc(100% - var(--n)),calc(100% - var(--n)) calc(100% - var(--n)),calc(100% - var(--n)) 100%,var(--n) 100%,var(--n) calc(100% - var(--n)),0 calc(100% - var(--n)))}
+
+/* ---------- scene ---------- */
+.scene-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#scene{position:absolute;left:0;top:0;display:block;image-rendering:pixelated}
+.crt{position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.13) 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(4,6,16,.5) 100%)}
+
+/* ---------- HUD ---------- */
+.hud{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(8,11,26,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
+.hud-in{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 26px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-size:30px;line-height:1;letter-spacing:.03em;white-space:nowrap}
+.logo svg{width:20px;height:20px;color:var(--gold)}
+.tabs{display:flex;gap:3px;padding:3px;background:rgba(255,255,255,.05)}
+.tab{padding:8px 14px;border:0;background:transparent;color:var(--muted);font-family:var(--font-pixel);font-size:12px;letter-spacing:.14em;text-transform:uppercase;transition:color .12s,background .12s}
+.tab:hover{color:var(--text)}
+.tab[aria-selected="true"]{background:var(--gold);color:var(--on-light)}
+.hud-right{margin-left:auto;display:flex;align-items:center;gap:18px}
+.save{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-family:var(--font-pixel);font-size:10px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.save::before{content:"";flex:none;width:7px;height:7px;background:var(--dim)}
+.save[data-state="ok"]::before{background:var(--mint)}
+.save[data-state="busy"]::before{background:var(--gold);animation:blink 1s steps(2) infinite}
+.save[data-state="local"]::before{background:var(--blue)}
+.save[data-state="warn"]::before,.save[data-state="err"]::before{background:var(--danger)}
+.save[data-state="err"],.save[data-state="warn"]{color:var(--danger)}
+.save .short{display:none}
+@keyframes blink{50%{opacity:.15}}
+.level{display:flex;align-items:center;gap:10px}
+.lv-badge{display:flex;align-items:baseline;gap:3px;color:var(--mint);font-family:var(--font-display);font-size:16px;line-height:1;white-space:nowrap}
+.lv-badge b{font-weight:400;font-size:32px}
+.lv-info{display:grid;gap:6px;width:150px}
+.lv-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lv-title{font-family:var(--font-pixel);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.xp-text{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---------- layout ---------- */
+.app{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 72px}
+body.sprinting .app{visibility:hidden}
+.screen{display:grid;gap:18px}
+.stage{min-height:clamp(170px,28vh,300px);display:flex;align-items:flex-end;padding-bottom:6px}
+.stage.short{min-height:clamp(140px,22vh,240px)}
+.plate{--n:6px;display:flex;align-items:center;gap:16px;max-width:100%;padding:12px 16px 12px 18px;background:var(--panel)}
+.plate-text{display:grid;gap:5px;min-width:0}
+.plate-sub{font-family:var(--font-pixel);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--c,var(--gold))}
+.plate-title{font-family:var(--font-display);font-size:44px;line-height:.9;letter-spacing:.02em;text-wrap:balance}
+.countdown{flex:none;display:grid;justify-items:center;gap:3px;padding-left:16px;border-left:1px solid var(--edge)}
+.countdown b{font-family:var(--font-display);font-weight:400;font-size:42px;line-height:.85;color:var(--c,var(--gold))}
+.countdown span{font-family:var(--font-pixel);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.countdown b svg{width:30px;height:26px}
+.countdown.urgent b{color:var(--danger);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.card{min-width:0;background:var(--panel);background-image:linear-gradient(var(--panel-hi),transparent 70px)}
+.panel{padding:18px 20px}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-bottom:14px}
+.h{font-family:var(--font-pixel);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--c,var(--gold))}
+.label{font-family:var(--font-pixel);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted)}
+
+/* ---------- controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 14px;border:0;background:var(--well-2);color:var(--text);font-family:var(--font-body);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);transition:background .12s,transform .06s}
+.btn:hover:not(:disabled){background:rgba(255,255,255,.15)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.3;cursor:default;pointer-events:none}
+.btn.primary{background:var(--gold);color:var(--on-light);box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.45)}
+.btn.primary:hover:not(:disabled){background:#ffdc85}
+.btn.sq{width:38px;padding:0}
+.btn svg{width:12px;height:12px;flex:none}
+.x{flex:none;width:30px;height:30px;padding:0;display:grid;place-items:center;border:0;background:transparent;color:var(--dim)}
+.x svg{width:11px;height:11px}
+.x:hover{color:var(--danger)}
+.del{flex:none;min-height:36px;padding:0 8px;border:0;background:transparent;color:var(--dim);font-family:var(--font-pixel);font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.del:hover,.del.armed{color:var(--danger)}
+.txt{width:100%;min-width:0;height:40px;padding:0 12px;border:2px solid var(--edge);border-radius:0;background:rgba(0,0,0,.32);color:var(--text);font-family:var(--font-body);font-size:13.5px}
+.txt::placeholder{color:var(--dim)}
+.txt:focus{outline:none;border-color:var(--gold)}
+textarea.txt{height:auto;padding:10px 12px;line-height:1.6;resize:vertical}
+select.txt{cursor:pointer}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=date].txt{color-scheme:dark}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;background:rgba(0,0,0,.32)}
+.seg button{padding:8px 11px;border:0;background:transparent;color:var(--muted);font-family:var(--font-pixel);font-size:10px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button[aria-checked="true"]{background:var(--c,var(--gold));color:var(--on-light)}
+.tag{display:inline-block;padding:4px 7px 3px;background:var(--c,var(--gold));color:var(--on-light);font-family:var(--font-pixel);font-size:10px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.chip{display:inline-block;padding:4px 7px 3px;background:rgba(255,255,255,.08);color:var(--muted);font-family:var(--font-pixel);font-size:10px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.chip.stg{background:var(--sc);color:var(--on-light)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+
+/* ---------- meters ---------- */
+.meter{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;height:18px}
+.meter i{position:relative;overflow:hidden;background:rgba(255,255,255,.08)}
+.meter i::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--f,0) * 100%);background:var(--c,var(--gold));box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.35)}
+.meter.thin{height:8px;gap:2px}
+.meter.thin i::after{box-shadow:none}
+
+/* ---------- world map ---------- */
+.next{display:grid}
+.next-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 18px 7px;background:var(--c,var(--gold));color:var(--on-light)}
+.next-label{font-family:var(--font-pixel);font-size:11px;letter-spacing:.26em}
+.next-why{font-size:12px;font-weight:600;text-align:right}
+.next-body{display:grid;gap:12px;padding:16px 18px 18px}
+.next-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.next-prompt{font-size:16px;line-height:1.55;max-width:82ch;text-wrap:pretty}
+.next-actions{display:flex;flex-wrap:wrap;gap:10px}
+.spin svg{animation:spin .5s steps(8)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tile{display:grid;align-content:start;gap:7px;padding:14px 18px 16px}
+.tile .val{font-family:var(--font-display);font-size:46px;line-height:.85;color:var(--c,var(--gold));font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--muted)}
+.realms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.realm{display:grid;align-content:start;gap:10px;padding:0 0 14px;border:0;background:var(--panel);color:var(--text);text-align:left;transition:transform .12s}
+.realm:hover{transform:translateY(-3px)}
+.realm .thumb{display:block;width:100%;height:auto;aspect-ratio:120/52;image-rendering:pixelated;background:#1a2050}
+.realm-body{display:grid;gap:9px;padding:0 14px}
+.realm-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.realm-name{min-width:0;font-family:var(--font-display);font-size:26px;line-height:.95;overflow-wrap:anywhere}
+.due{flex:none;padding:4px 6px 3px;background:rgba(255,255,255,.08);color:var(--muted);font-family:var(--font-pixel);font-size:9px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.due.soon{background:rgba(255,159,92,.18);color:var(--orange)}
+.due.urgent,.due.passed{background:rgba(255,107,107,.18);color:var(--danger)}
+.due.sent{background:rgba(98,227,164,.18);color:var(--mint)}
+.dots{display:flex;flex-wrap:wrap;gap:3px}
+.dots i{width:9px;height:9px;background:var(--sc)}
+.realm-foot{font-size:11px;color:var(--muted)}
+.add-realm summary,.settings summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px}
+.add-realm summary::-webkit-details-marker,.settings summary::-webkit-details-marker{display:none}
+.add-realm summary::after,.settings summary::after{content:"+";margin-left:auto;font-family:var(--font-display);font-size:24px;line-height:1;color:var(--muted)}
+.add-realm[open] summary::after,.settings[open] summary::after{content:"−"}
+.form-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.9fr) auto;align-items:end;gap:10px;margin-top:14px}
+.form-grid label{display:grid;gap:6px}
+
+/* ---------- realm ---------- */
+.realm-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px 24px}
+.rb-progress{display:grid;gap:8px;min-width:0}
+.rb-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;font-size:12px;color:var(--muted)}
+.rb-line b{font-family:var(--font-display);font-weight:400;font-size:26px;line-height:1;color:var(--text)}
+.rb-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.rb-controls label{display:grid;gap:6px}
+.rb-controls .txt{width:170px}
+.btn.on{background:var(--mint);color:var(--on-light)}
+.quests{display:grid;gap:14px}
+.quest{display:grid;gap:14px;padding:16px 18px 18px;box-shadow:inset 4px 0 0 var(--sc)}
+.quest-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.qnum{font-family:var(--font-display);font-size:26px;line-height:.8;color:var(--c)}
+.prompt{font-size:14.5px;line-height:1.55;text-wrap:pretty;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.quest-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fb{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:5px 8px 4px;border:0;background:rgba(255,255,255,.07);color:var(--muted);font-family:var(--font-pixel);font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+.fb svg{width:11px;height:10px}
+.fb:hover{background:rgba(255,255,255,.14)}
+.fb-sent{color:var(--gold)}
+.fb-viewed{color:var(--blue)}
+.fb-responded{color:var(--mint);background:rgba(98,227,164,.14)}
+.track{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.track::before{content:"";position:absolute;left:10%;right:10%;top:15px;height:2px;background:rgba(255,255,255,.12)}
+.step{position:relative;display:grid;justify-items:center;gap:6px;padding:0;border:0;background:transparent;color:var(--dim)}
+.step .ico{display:grid;place-items:center;width:32px;height:32px;background:#1b2140;box-shadow:inset 0 0 0 2px rgba(255,255,255,.1);transition:transform .12s}
+.step .ico svg{width:14px;height:14px}
+.step .lbl{font-family:var(--font-pixel);font-size:8.5px;letter-spacing:.06em;text-transform:uppercase}
+.step:hover .ico{transform:translateY(-2px)}
+.step.on{color:var(--text)}
+.step.on .ico{background:var(--sc);color:var(--on-light);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.35)}
+.step.cur .ico{outline:2px solid var(--sc);outline-offset:3px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.track.big::before{top:21px}
+.track.big .ico{width:44px;height:44px}
+.track.big .ico svg{width:18px;height:18px}
+.track.big .lbl{font-size:9.5px}
+.add-quest{display:grid;gap:10px}
+.add-quest .row{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:10px;align-items:end}
+.add-quest label{display:grid;gap:6px}
+.settings{display:grid;gap:12px}
+.settings .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:12px}
+.settings label{display:grid;gap:6px}
+.cleared-banner{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--mint);color:var(--on-light);font-family:var(--font-pixel);font-size:12px;letter-spacing:.2em}
+.cleared-banner svg{width:18px;height:14px}
+
+/* ---------- board ---------- */
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{padding:8px 11px 7px;border:0;background:var(--panel);color:var(--muted);font-family:var(--font-pixel);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.fchip:hover{color:var(--text)}
+.fchip[aria-pressed="true"]{background:var(--c,var(--gold));color:var(--on-light)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;gap:12px}
+.bcol{display:grid;align-content:start;gap:8px;min-height:180px;padding:12px}
+.bcol.over{box-shadow:inset 0 0 0 2px var(--sc)}
+.bcol-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:8px;border-bottom:2px solid var(--sc)}
+.bcol-head .h{display:flex;align-items:center;gap:6px;color:var(--sc);letter-spacing:.14em}
+.bcol-head svg{width:11px;height:11px}
+.bcol-count{font-family:var(--font-display);font-size:24px;line-height:1;color:var(--sc)}
+.mini{display:grid;gap:7px;padding:9px 10px;background:var(--well);box-shadow:inset 3px 0 0 var(--c);cursor:grab}
+.mini.dragging{opacity:.35}
+.mini-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.mini-top .tag{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:3px 5px 2px;font-size:8.5px}
+.mini-lim{flex:none}
+.mini-lim{font-family:var(--font-display);font-size:17px;line-height:1;color:var(--muted);white-space:nowrap}
+.mini p{font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mini-actions{display:flex;gap:4px}
+.mini-actions button{flex:1;min-height:30px;padding:0 4px;border:0;background:rgba(255,255,255,.07);color:var(--muted);font-family:var(--font-pixel);font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+.mini-actions button:hover:not(:disabled){background:rgba(255,255,255,.15);color:var(--text)}
+.mini-actions button:disabled{opacity:.25;cursor:default}
+.mini-actions svg{width:8px;height:12px}
+.empty-col{padding:14px 4px;color:var(--dim);font-size:12px;text-align:center}
+
+/* ---------- stats ---------- */
+.strip{display:flex;flex-wrap:wrap;gap:4px}
+.strip i{width:16px;height:16px;background:var(--sc);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;background:var(--sc)}
+.rrows{display:grid;gap:6px}
+.rrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) 64px auto;align-items:center;gap:14px;width:100%;padding:10px 12px;border:0;background:var(--well);color:var(--text);text-align:left}
+.rrow:hover{background:rgba(255,255,255,.09)}
+.rrow-name{display:flex;align-items:center;gap:8px;min-width:0;font-weight:500}
+.rrow-name i{flex:none;width:10px;height:10px;background:var(--c)}
+.rrow-pct{font-family:var(--font-display);font-size:22px;line-height:1;text-align:right;color:var(--c)}
+.bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));align-items:end;gap:6px}
+.bar{display:grid;justify-items:center;gap:4px;min-width:0}
+.bar-num{height:16px;font-family:var(--font-display);font-size:16px;line-height:1;color:var(--violet)}
+.bar-col{display:flex;flex-direction:column-reverse;gap:2px;width:100%;max-width:22px;height:110px}
+.bar-col i{flex:1;position:relative;overflow:hidden;background:rgba(255,255,255,.07)}
+.bar-col i::after{content:"";position:absolute;inset:auto 0 0 0;height:calc(var(--f,0) * 100%);background:var(--violet)}
+.bar-day{font-family:var(--font-pixel);font-size:9px}
+.bar.today .bar-day{padding:1px 3px 0;background:var(--gold);color:var(--on-light)}
+.dl{display:grid;gap:6px}
+.dl-row{display:grid;grid-template-columns:90px 70px minmax(0,1fr);align-items:center;gap:12px;padding:9px 12px;background:var(--well)}
+.dl-date{font-family:var(--font-display);font-size:22px;line-height:1}
+.dl-names{display:flex;flex-wrap:wrap;gap:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+
+/* ---------- quest drawer ---------- */
+.drawer-wrap{position:fixed;inset:0;z-index:45;display:flex;justify-content:flex-end}
+.drawer-backdrop{position:absolute;inset:0;background:rgba(4,6,16,.6)}
+.drawer{position:relative;display:grid;align-content:start;gap:20px;width:min(580px,100%);height:100%;overflow-y:auto;overscroll-behavior:contain;padding:calc(16px + env(safe-area-inset-top,0px)) max(22px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) 22px;background:var(--panel-solid);animation:slidein .22s ease-out}
+@keyframes slidein{from{transform:translateX(30px);opacity:0}}
+.dr-head{display:flex;align-items:center;gap:8px}
+.dr-head .x{margin-left:auto}
+.dr-prompt{font-size:16.5px;line-height:1.55;text-wrap:pretty}
+.field{display:grid;gap:8px}
+.row{display:flex;gap:8px}
+.area{min-height:220px}
+.ink{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.ink .meter{height:10px;gap:2px}
+.ink .meter i::after{box-shadow:none}
+.ink-count{font-family:var(--font-display);font-size:24px;line-height:1;white-space:nowrap}
+.ink-hint{font-size:12px;color:var(--muted)}
+.ink.over .ink-count,.ink.over + .ink-hint{color:var(--danger)}
+.ink.over .meter i::after{background:var(--danger)}
+.ideas{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.ideas li{display:flex;align-items:flex-start;gap:8px;padding:8px 6px 8px 12px;background:var(--well);font-size:13px}
+.ideas li span{flex:1;min-width:0;padding-top:4px;overflow-wrap:anywhere}
+details.edit summary{cursor:pointer;font-family:var(--font-pixel);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+details.edit[open] summary{margin-bottom:10px}
+details.edit .row{margin-top:8px}
+.dr-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:14px;border-top:1px solid var(--edge)}
+
+/* ---------- sprint (focus mode) ---------- */
+.sprint-wrap{position:fixed;inset:0;z-index:46;display:flex;align-items:flex-end;justify-content:center;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:linear-gradient(transparent 50%,rgba(4,6,16,.55))}
+.sprint{display:grid;gap:14px;width:min(460px,100%);padding:0 0 20px;background:var(--panel-solid);text-align:center}
+.sp-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px 6px 18px;background:var(--violet);color:var(--on-light);font-family:var(--font-pixel);font-size:11px;letter-spacing:.24em}
+.sp-strip .x{color:var(--on-light)}
+.sp-quest{display:grid;justify-items:center;gap:8px;padding:0 20px}
+.sp-quest p{font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sp-time{font-family:var(--font-display);font-size:100px;line-height:.82;color:var(--gold);font-variant-numeric:tabular-nums}
+.sprint .meter{margin:0 20px;height:12px}
+.sprint .seg{justify-self:center}
+.sp-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;padding:0 20px}
+.sp-result{display:grid;justify-items:center;gap:10px;padding:6px 20px 0}
+.sp-result b{font-family:var(--font-display);font-weight:400;font-size:56px;line-height:.85;color:var(--mint)}
+.sp-result p{font-size:13px;color:var(--muted)}
+.sp-tip{padding:0 20px}
+
+/* ---------- feedback ---------- */
+.toast{--n:4px;position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:60;transform:translateX(-50%);padding:6px 16px 8px;background:rgba(8,11,26,.94);color:var(--mint);font-family:var(--font-display);font-size:32px;line-height:1;white-space:nowrap;pointer-events:none;animation:rise 1.3s ease-out forwards}
+.toast.gold{color:var(--gold)}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,12px) scale(.85)}15%{opacity:1;transform:translate(-50%,0) scale(1.06)}25%{transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px)}}
+.spark{position:fixed;z-index:61;width:6px;height:6px;margin:-3px 0 0 -3px;pointer-events:none;animation:spark .65s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.pop-wrap{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:24px;background:rgba(4,6,16,.55)}
+.pop-card{display:grid;justify-items:center;gap:6px;width:min(360px,100%);padding:0 0 22px;background:var(--panel-solid);text-align:center;animation:drop .45s cubic-bezier(.2,1.4,.4,1)}
+.pop-strip{justify-self:stretch;padding:9px 18px 8px;background:var(--c,var(--gold));color:var(--on-light);font-family:var(--font-pixel);font-size:12px;letter-spacing:.3em}
+.pop-card .big{margin-top:14px;padding:0 16px;font-family:var(--font-display);font-size:64px;line-height:.88;color:var(--c,var(--gold));text-wrap:balance}
+.pop-card p{margin:4px 22px 12px}
+.pop-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+@keyframes drop{from{opacity:0;transform:translateY(-40px) scale(.92)}to{opacity:1;transform:none}}
+
+/* ---------- install, unlock and backup (installed app only) ---------- */
+.install{display:flex;align-items:center;gap:12px;margin-top:14px;padding:10px 10px 10px 16px;font-size:13px}
+.install p{flex:1;min-width:0}
+.unlock{display:grid;gap:12px}
+.unlock p{max-width:72ch}
+.code-row{display:flex;flex-wrap:wrap;gap:10px}
+.code-row .txt{flex:1 1 220px;height:46px;font-family:var(--font-display);font-size:26px;letter-spacing:.14em;text-transform:uppercase}
+.code-row .txt::placeholder{letter-spacing:.08em}
+.backup{display:grid;gap:12px}
+.backup .panel-head{margin-bottom:0}
+.backup-row{display:flex;flex-wrap:wrap;gap:10px}
+.confirm{display:grid;gap:10px;padding:12px 14px;background:var(--well)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.msg:empty{display:none}
+.msg.err{color:var(--danger)}
+
+/* ---------- responsive ---------- */
+@media (max-width:1000px){.realms{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){
+  .board,.two{grid-template-columns:minmax(0,1fr)}
+  .form-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .realm-bar{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .tabs{order:3;width:100%}
+  .tab{flex:1;padding:9px 6px}
+  .hud-in{gap:10px}
+  .hud-right{gap:12px}
+  .lv-info{width:84px}
+  .lv-title{display:none}
+  .lv-row{justify-content:flex-end}
+  .logo{font-size:25px;gap:8px}
+  .save .long{display:none}
+  .save .short{display:inline}
+  .realms{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rrow{grid-template-columns:minmax(0,1fr) 54px auto}
+  .rrow .meter{grid-column:1/-1;grid-row:2}
+}
+@media (max-width:520px){
+  .stage{min-height:clamp(150px,22vh,210px)}
+  .stage.short{min-height:clamp(120px,17vh,170px)}
+  .plate{gap:12px;padding:10px 12px 10px 14px}
+  .plate-title{font-size:34px}
+  .countdown{padding-left:12px}
+  .countdown b{font-size:34px}
+  .panel{padding:14px}
+  .next-body{padding:14px}
+  .next-prompt{font-size:15px}
+  .tiles{gap:10px}
+  .tile{padding:12px}
+  .tile .val{font-size:34px}
+  .realms{gap:10px}
+  .realm-body{padding:0 10px}
+  .realm-name{font-size:22px}
+  .quest{padding:14px}
+  .step .ico{width:28px;height:28px}
+  .track::before{top:13px}
+  .step .lbl{font-size:7.5px}
+  .form-grid{grid-template-columns:minmax(0,1fr)}
+  .add-quest .row,.settings .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .add-quest .row .btn,.settings .row .del{grid-column:1/-1}
+  .rb-controls .txt{width:100%}
+  .rb-controls label{flex:1 1 150px}
+  .sp-time{font-size:84px}
+  .code-row .txt{font-size:20px;letter-spacing:.06em}
+  .dl-row{grid-template-columns:70px minmax(0,1fr)}
+  .dl-row .due{grid-row:1;grid-column:2;justify-self:start}
+  .dl-row .dl-names{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+
+<div class="scene-wrap" aria-hidden="true"><canvas id="scene"></canvas><div class="crt"></div></div>
+
+<header class="hud">
+  <div class="hud-in">
+    <div class="logo"><span id="logo-mark" aria-hidden="true"></span>Quill Quest</div>
+    <nav class="tabs" role="tablist" aria-label="Screens">
+      <button type="button" class="tab" role="tab" id="tab-map" data-act="tab" data-tab="map" aria-selected="true">Map</button>
+      <button type="button" class="tab" role="tab" id="tab-board" data-act="tab" data-tab="board" aria-selected="false">Board</button>
+      <button type="button" class="tab" role="tab" id="tab-stats" data-act="tab" data-tab="stats" aria-selected="false">Stats</button>
+    </nav>
+    <div class="hud-right">
+      <span class="save" id="save-chip" data-state="busy" role="status"><span class="long">Loading your save</span><span class="short">Loading</span></span>
+      <div class="level" aria-label="Level and XP">
+        <span class="lv-badge">LV<b id="lv-num">1</b></span>
+        <div class="lv-info">
+          <div class="lv-row"><span class="lv-title" id="lv-title">Scribbler</span><span class="xp-text" id="xp-text">0 / 150</span></div>
+          <div class="meter thin c-mint" id="xpbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="app" id="screens" inert aria-busy="true">
+
+  <div class="card install" id="install-bar" role="region" aria-label="Install the app" hidden>
+    <p id="install-text">Get Quill Quest as an app on this device.</p>
+    <button type="button" class="btn primary" id="install-go" data-act="install-go">Install</button>
+    <button type="button" class="x" id="install-close" data-act="install-close" aria-label="Hide this message"></button>
+  </div>
+
+  <!-- ================= WORLD MAP ================= -->
+  <section class="screen" id="screen-map" aria-labelledby="map-title">
+    <div class="stage">
+      <div class="plate">
+        <div class="plate-text"><span class="plate-sub" id="map-sub">Your realms</span><h1 class="plate-title" id="map-title">World map</h1></div>
+      </div>
+    </div>
+
+    <section class="card panel unlock c-violet" id="unlock" aria-labelledby="unlock-h" hidden>
+      <h2 class="h" id="unlock-h">Unlock your realms</h2>
+      <p>Enter the secret code from Claude to load your colleges and essays onto this device. The code opens an encrypted copy, so your list stays private.</p>
+      <form id="unlock-form" class="code-row" autocomplete="off"><input id="unlock-code" class="txt" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" placeholder="Secret code" aria-label="Secret code"><button class="btn primary" type="submit" id="unlock-go">Unlock</button></form>
+      <p class="note msg" id="unlock-msg" role="status"></p>
+      <p class="note">No code? Add a realm yourself below, or restore a backup from the Stats tab.</p>
+    </section>
+
+    <article class="card next" id="next-card" aria-labelledby="next-label">
+      <div class="next-strip"><span class="next-label" id="next-label">NEXT QUEST</span><span class="next-why" id="next-why"></span></div>
+      <div class="next-body">
+        <div class="next-meta" id="next-meta"></div>
+        <p class="next-prompt" id="next-prompt"></p>
+        <div class="next-actions" id="next-actions">
+          <button type="button" class="btn primary" data-act="next-sprint" id="next-sprint">Start a sprint</button>
+          <button type="button" class="btn" data-act="next-open" id="next-open">Open quest</button>
+          <button type="button" class="btn" data-act="reroll" id="reroll" aria-label="Pick a different quest"><span id="dice"></span>Reroll</button>
+        </div>
+      </div>
+    </article>
+
+    <div class="tiles" id="map-tiles"></div>
+    <div class="realms" id="realm-grid"></div>
+
+    <details class="card panel add-realm" id="add-realm">
+      <summary><h2 class="h">Add a realm</h2><span class="note">a new college to conquer</span></summary>
+      <form id="realm-form" class="form-grid" autocomplete="off">
+        <label><span class="label">College</span><input id="nr-name" class="txt" type="text" maxlength="40" placeholder="e.g. Caltech"></label>
+        <label><span class="label">Landscape</span><select id="nr-biome" class="txt"></select></label>
+        <label><span class="label">Deadline</span><input id="nr-deadline" class="txt" type="date"></label>
+        <button class="btn primary" type="submit">Add realm</button>
+      </form>
+    </details>
+  </section>
+
+  <!-- ================= REALM ================= -->
+  <section class="screen" id="screen-realm" aria-labelledby="realm-title" hidden>
+    <div class="stage">
+      <div class="plate">
+        <button type="button" class="btn sq" data-act="tab" data-tab="map" id="realm-back" aria-label="Back to the world map"></button>
+        <div class="plate-text"><span class="plate-sub" id="realm-sub"></span><h1 class="plate-title" id="realm-title"></h1></div>
+        <div class="countdown" id="realm-count"><b id="realm-days"></b><span id="realm-days-label"></span></div>
+      </div>
+    </div>
+
+    <div class="cleared-banner" id="realm-cleared" hidden><span id="crown-ico"></span>REALM CLEARED · EVERY QUEST DONE</div>
+
+    <section class="card panel realm-bar" aria-label="Realm progress">
+      <div class="rb-progress">
+        <div class="rb-line"><span><b id="rb-pct">0%</b> conquered</span><span id="rb-done"></span><span id="rb-words"></span></div>
+        <div class="meter" id="rb-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="rb-controls">
+        <label><span class="label">Deadline</span><input id="rb-deadline" class="txt" type="date"></label>
+        <button type="button" class="btn" id="rb-submitted" data-act="submitted" aria-pressed="false">Mark submitted</button>
+      </div>
+    </section>
+
+    <div class="quests" id="quest-list"></div>
+
+    <section class="card panel add-quest" aria-labelledby="aq-h">
+      <h2 class="h" id="aq-h">Add a quest</h2>
+      <form id="quest-form" autocomplete="off" class="add-quest">
+        <label><span class="label">Prompt</span><textarea id="nq-prompt" class="txt" rows="3" maxlength="1200" placeholder="Paste the essay prompt"></textarea></label>
+        <div class="row">
+          <label><span class="label">Word limit</span><input id="nq-limit" class="txt" type="number" inputmode="numeric" min="10" max="5000" value="250"></label>
+          <span></span>
+          <button class="btn primary" type="submit">Add quest</button>
+        </div>
+      </form>
+    </section>
+
+    <details class="card panel settings" id="realm-settings">
+      <summary><h2 class="h">Realm settings</h2></summary>
+      <div class="row">
+        <label><span class="label">Name</span><input id="rs-name" class="txt" type="text" maxlength="40"></label>
+        <label><span class="label">Landscape</span><select id="rs-biome" class="txt"></select></label>
+        <button type="button" class="del" id="del-realm" data-act="del-realm">Delete realm</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- ================= BOARD ================= -->
+  <section class="screen" id="screen-board" aria-labelledby="board-title" hidden>
+    <div class="stage short">
+      <div class="plate"><div class="plate-text"><span class="plate-sub">Drag quests between stages, or use the arrows</span><h1 class="plate-title" id="board-title">Quest board</h1></div></div>
+    </div>
+    <div class="filters" id="board-filters" role="toolbar" aria-label="Filter by realm"></div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <!-- ================= STATS ================= -->
+  <section class="screen" id="screen-stats" aria-labelledby="stats-title" hidden>
+    <div class="stage short">
+      <div class="plate"><div class="plate-text"><span class="plate-sub" id="stats-sub">Your campaign so far</span><h1 class="plate-title" id="stats-title">Stats</h1></div></div>
+    </div>
+    <div class="tiles" id="stat-tiles"></div>
+    <section class="card panel">
+      <div class="panel-head"><h2 class="h">Every quest, by stage</h2><span class="label" id="strip-count"></span></div>
+      <div class="strip" id="stage-strip"></div>
+      <div class="legend" id="stage-legend"></div>
+    </section>
+    <section class="card panel">
+      <div class="panel-head"><h2 class="h">Realms</h2><span class="label">tap one to open it</span></div>
+      <div class="rrows" id="realm-rows"></div>
+    </section>
+    <div class="two">
+      <section class="card panel">
+        <div class="panel-head"><h2 class="h c-violet">Sprint minutes</h2><span class="label">last 14 days</span></div>
+        <div class="bars" id="sprint-bars"></div>
+      </section>
+      <section class="card panel">
+        <div class="panel-head"><h2 class="h c-danger">Boss calendar</h2><span class="label">deadlines</span></div>
+        <div class="dl" id="deadline-list"></div>
+      </section>
+    </div>
+    <section class="card panel backup c-gold" id="backup-card" aria-labelledby="backup-h" hidden>
+      <div class="panel-head"><h2 class="h" id="backup-h">Backup</h2><span class="label">data on this device</span></div>
+      <p class="note">Everything you log is saved on this device. Save a backup file now and then, and restore it here or on another device.</p>
+      <div class="backup-row">
+        <button type="button" class="btn primary" data-act="backup">Save backup</button>
+        <button type="button" class="btn" data-act="restore-pick">Restore from file</button>
+        <input type="file" id="restore-file" class="vh" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+      </div>
+      <form id="code-form" class="code-row" autocomplete="off"><input id="code-input" class="txt" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" placeholder="Secret code" aria-label="Secret code"><button class="btn" type="submit">Use code</button></form>
+      <div class="confirm" id="restore-confirm" hidden>
+        <p id="restore-text"></p>
+        <div class="backup-row"><button type="button" class="btn primary" data-act="restore-yes">Replace my data</button><button type="button" class="btn" data-act="restore-no">Cancel</button></div>
+      </div>
+      <p class="note msg" id="backup-msg" role="status"></p>
+    </section>
+  </section>
+</main>
+
+<!-- ================= QUEST DRAWER ================= -->
+<div class="drawer-wrap" id="drawer" hidden>
+  <div class="drawer-backdrop" data-act="close-drawer"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-label">
+    <div class="dr-head"><span class="tag" id="dr-tag"></span><span class="chip" id="dr-limit"></span><button type="button" class="x" id="dr-close" data-act="close-drawer" aria-label="Close quest"></button></div>
+    <h2 class="h" id="dr-label">Quest</h2>
+    <p class="dr-prompt" id="dr-prompt"></p>
+    <div class="field"><span class="label">Stage</span><div id="dr-track"></div></div>
+    <div class="field"><span class="label">Feedback</span><div class="seg" id="dr-fb" role="radiogroup" aria-label="Feedback"></div></div>
+    <div class="field">
+      <label class="label" for="dr-doc">Google Doc link</label>
+      <div class="row"><input id="dr-doc" class="txt" type="url" inputmode="url" maxlength="500" placeholder="Paste the link to this essay's doc"><a class="btn" id="dr-open-doc" target="_blank" rel="noopener">Open</a></div>
+    </div>
+    <div class="field">
+      <label class="label" for="dr-draft">Draft</label>
+      <textarea id="dr-draft" class="txt area" rows="10" placeholder="Write here, or paste your draft to check the word count. It saves as you type."></textarea>
+      <div class="ink" id="dr-ink-wrap"><div class="meter" id="dr-ink" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="ink-count" id="dr-count">0 / 0</span></div>
+      <p class="ink-hint" id="dr-hint"></p>
+    </div>
+    <div class="field">
+      <span class="label">Ideas</span>
+      <ul class="ideas" id="dr-ideas"></ul>
+      <form id="idea-form" class="row" autocomplete="off"><input id="idea-text" class="txt" type="text" maxlength="200" placeholder="A story, angle or detail to use"><button class="btn" type="submit">Add</button></form>
+    </div>
+    <details class="edit">
+      <summary>Edit prompt or word limit</summary>
+      <textarea id="dr-edit-prompt" class="txt" rows="4" maxlength="1200" aria-label="Prompt"></textarea>
+      <div class="row"><label class="label" for="dr-edit-limit">Word limit</label><input id="dr-edit-limit" class="txt w-110" type="number" inputmode="numeric" min="10" max="5000"></div>
+    </details>
+    <div class="dr-foot"><button type="button" class="btn primary" data-act="dr-sprint">Start a sprint</button><button type="button" class="del" id="del-quest" data-act="del-quest">Delete quest</button></div>
+  </aside>
+</div>
+
+<!-- ================= SPRINT ================= -->
+<div class="sprint-wrap" id="sprint" hidden>
+  <div class="sprint" role="dialog" aria-modal="true" aria-labelledby="sp-label">
+    <div class="sp-strip"><span id="sp-label">WRITING SPRINT</span><button type="button" class="x" id="sp-close" data-act="sp-close" aria-label="End the sprint"></button></div>
+    <div class="sp-quest"><span class="tag" id="sp-tag"></span><p id="sp-prompt"></p></div>
+    <div id="sp-main">
+      <div class="sp-time" id="sp-time" role="timer" aria-live="off">25:00</div>
+    </div>
+    <div class="meter" id="sp-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="seg" id="sp-durs" role="radiogroup" aria-label="Sprint length">
+      <button type="button" role="radio" data-act="sp-dur" data-m="10" aria-checked="false">10 min</button>
+      <button type="button" role="radio" data-act="sp-dur" data-m="25" aria-checked="true">25 min</button>
+      <button type="button" role="radio" data-act="sp-dur" data-m="45" aria-checked="false">45 min</button>
+    </div>
+    <div class="sp-actions" id="sp-actions">
+      <button type="button" class="btn primary" id="sp-go" data-act="sp-go">Start</button>
+      <button type="button" class="btn" id="sp-finish" data-act="sp-finish" hidden>Finish now</button>
+    </div>
+    <div class="sp-result" id="sp-result" hidden>
+      <b id="sp-xp">+50 XP</b>
+      <p id="sp-result-text"></p>
+      <div class="sp-actions"><button type="button" class="btn primary" id="sp-advance" data-act="sp-advance"></button><button type="button" class="btn" id="sp-done-btn" data-act="sp-done">Back to the quest</button></div>
+    </div>
+    <p class="note sp-tip" id="sp-tip">Your hero walks while you write. Write badly first, fix it later.</p>
+  </div>
+</div>
+
+<!-- ================= CELEBRATIONS ================= -->
+<div class="pop-wrap" id="levelup" data-act="close-pop" hidden>
+  <div class="pop-card c-gold" role="alertdialog" aria-labelledby="lu-title" aria-describedby="lu-sub">
+    <span class="pop-strip">LEVEL UP</span>
+    <span class="big" id="lu-title">LV 2</span>
+    <p id="lu-sub"></p>
+    <div class="pop-actions"><button type="button" class="btn primary" data-act="close-pop" id="lu-ok">Keep going</button></div>
+  </div>
+</div>
+<div class="pop-wrap" id="cleared" data-act="close-pop" hidden>
+  <div class="pop-card" role="alertdialog" aria-labelledby="cl-title" aria-describedby="cl-sub" id="cl-card">
+    <span class="pop-strip">REALM CLEARED</span>
+    <span class="big" id="cl-title"></span>
+    <p id="cl-sub"></p>
+    <div class="pop-actions"><button type="button" class="btn primary" data-act="cl-submit" id="cl-submit">I submitted it</button><button type="button" class="btn" data-act="close-pop" id="cl-ok">Not yet</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ================= constants ================= */
+  const STAGES = [
+    { name: 'Not started', short: 'Locked' },
+    { name: 'Brainstorming', short: 'Brainstorm' },
+    { name: 'Drafting', short: 'Draft' },
+    { name: 'Polishing', short: 'Polish' },
+    { name: 'Done', short: 'Done' },
+  ];
+  const STAGE_COLORS = ['#59607f', '#b48cff', '#66adff', '#ffd166', '#62e3a4'];
+  const FRAC = [0, 0.15, 0.5, 0.75, 1];
+  const FEEDBACK = [
+    { key: 'none', short: 'No feedback' },
+    { key: 'sent', short: 'Sent' },
+    { key: 'viewed', short: 'Viewed' },
+    { key: 'responded', short: 'Feedback in' },
+  ];
+  const FB_KEYS = FEEDBACK.map(f => f.key);
+  const SPRINT_XP = 2, REALM_BONUS = 100;
+  const TITLES = ['Scribbler', 'Apprentice', 'Wordsmith', 'Storyteller', 'Essayist', 'Lorekeeper', 'Sage', 'Laureate', 'Grandmaster', 'Legend'];
+  const BIOMES = {
+    home: { label: 'Castle meadow', color: '#ffd166' },
+    plains: { label: 'Farm plains', color: '#e9b949' },
+    desert: { label: 'Desert mesas', color: '#ff8f5a' },
+    city: { label: 'City skyline', color: '#7fd4ff' },
+    coast: { label: 'Sunny coast', color: '#4fd8c4' },
+    river: { label: 'River and dome', color: '#ff6b78' },
+    bridges: { label: 'Bridge city', color: '#c79bff' },
+    prairie: { label: 'Windy prairie', color: '#7ee07a' },
+    goldhills: { label: 'Golden hills', color: '#ff9ccf' },
+  };
+  const LS_KEY = 'quillquest:v1';
+  const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // True when running as the installed app (GitHub Pages / home screen) rather than inside claude.ai.
+  const STANDALONE = !(window.claude && typeof window.claude.use === 'function');
+
+  /* ================= helpers ================= */
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const cleanId = s => String(s ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
+  const newId = p => p + '-' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
+  const fmtInt = n => Math.round(n).toLocaleString('en-US');
+  const wordCount = t => (String(t || '').trim().match(/\S+/g) || []).length;
+  const isUrl = u => /^https?:\/\/\S+$/i.test(String(u || '').trim());
+  const pad = n => String(n).padStart(2, '0');
+  const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
+  const dayDiff = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 864e5);
+  const fmtDate = (k, o = { month: 'short', day: 'numeric' }) => parseKey(k).toLocaleDateString(undefined, o);
+  const calKey = () => keyOf(new Date());
+  const actKey = () => keyOf(new Date(Date.now() - 4 * 36e5)); // late-night work counts for the day before
+  const daysLeft = k => dayDiff(calKey(), k);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const validDate = k => /^\d{4}-\d{2}-\d{2}$/.test(k || '');
+  function canon(x) {
+    if (Array.isArray(x)) return '[' + x.map(canon).join(',') + ']';
+    if (x && typeof x === 'object') return '{' + Object.keys(x).sort().map(k => JSON.stringify(k) + ':' + canon(x[k])).join(',') + '}';
+    return JSON.stringify(x);
+  }
+  function applyF(root) { $$('[data-f]', root).forEach(el => el.style.setProperty('--f', el.dataset.f)); }
+  function paintBlocks(el, value) { if (!el) return; Array.from(el.children).forEach((b, i) => b.style.setProperty('--f', clamp(value - i, 0, 1).toFixed(3))); }
+  const blocks = (v, n = 10) => Array.from({ length: n }, (_, i) => `<i data-f="${clamp(v - i, 0, 1).toFixed(2)}"></i>`).join('');
+  function setColors(root) { $$('[data-c]', root).forEach(el => el.style.setProperty('--c', el.dataset.c)); }
+
+  /* ================= pixel icons ================= */
+  function pix(art) {
+    const rows = art.trim().split('\n').map(r => r.trim());
+    const w = rows[0].length, h = rows.length;
+    let rects = '';
+    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`; });
+    return `<svg viewBox="0 0 ${w} ${h}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${rects}</svg>`;
+  }
+  const ICON = {
+    quill: pix(`
+      .......##
+      ......###
+      .....###.
+      ....###..
+      ...###...
+      ..###....
+      ..#......
+      .#.......
+      #........`),
+    stages: [
+      pix(`
+        ..###..
+        .#...#.
+        .#...#.
+        #######
+        ###.###
+        ###.###
+        #######`),
+      pix(`
+        .#####.
+        #######
+        #######
+        .#####.
+        ..###..
+        ..###..
+        ..#.#..`),
+      pix(`
+        .....##
+        ....###
+        ...###.
+        ..###..
+        .###...
+        .##....
+        #......`),
+      pix(`
+        .#####.
+        ##.#.##
+        #######
+        .#####.
+        ..###..
+        ...#...
+        .......`),
+      pix(`
+        #..#..#
+        #.###.#
+        #######
+        #######
+        .#####.
+        .......
+        .......`),
+    ],
+    scroll: pix(`
+      #######
+      ##...##
+      #.#.#.#
+      #..#..#
+      #.....#
+      #######`),
+    dice: pix(`
+      #######
+      #.....#
+      #.#.#.#
+      #.....#
+      #.#.#.#
+      #.....#
+      #######`),
+    clock: pix(`
+      ..###..
+      .#...#.
+      #..#..#
+      #..##.#
+      #.....#
+      .#...#.
+      ..###..`),
+    out: pix(`
+      ..#####
+      .....##
+      ....#.#
+      ...#..#
+      ..#....
+      .#.....
+      #......`),
+    x: pix(`
+      ##..##
+      .####.
+      ..##..
+      ..##..
+      .####.
+      ##..##`),
+    left: pix(`
+      ...#
+      ..##
+      .###
+      ####
+      .###
+      ..##
+      ...#`),
+    right: pix(`
+      #...
+      ##..
+      ###.
+      ####
+      ###.
+      ##..
+      #...`),
+    check: pix(`
+      ......#
+      .....##
+      #...##.
+      ##.##..
+      .###...
+      ..#....`),
+  };
+
+  /* ================= state ================= */
+  const S = { schools: [], essays: {}, days: {}, tab: 'map', realm: null, nextId: null, filter: 'all', loaded: false, drawer: null, opener: null };
+  const school = id => S.schools.find(s => s.id === id);
+  const essaysOf = sid => Object.values(S.essays).filter(e => e.school === sid).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
+  const allEssays = () => S.schools.flatMap(sc => essaysOf(sc.id));
+  const colorOf = sc => (BIOMES[sc && sc.biome] || BIOMES.home).color;
+  const ensureDay = k => S.days[k] || (S.days[k] = { minutes: 0, sprints: 0, moves: 0 });
+
+  /* ================= normalising stored data ================= */
+  function normSchools(a) {
+    if (!Array.isArray(a)) return [];
+    const seen = new Set();
+    return a.filter(s => s && typeof s === 'object').map(s => ({
+      id: cleanId(s.id), name: String(s.name ?? '').slice(0, 40) || 'Untitled',
+      biome: BIOMES[s.biome] ? s.biome : 'home', deadline: validDate(s.deadline) ? s.deadline : '', submitted: !!s.submitted,
+    })).filter(s => s.id && !seen.has(s.id) && seen.add(s.id));
+  }
+  function normEssay(id, e) {
+    e = e && typeof e === 'object' ? e : {};
+    return {
+      id: cleanId(id), school: cleanId(e.school), prompt: String(e.prompt ?? '').slice(0, 1200),
+      limit: clamp(Math.round(+e.limit || 250), 10, 5000), stage: clamp(Math.round(+e.stage || 0), 0, 4),
+      feedback: FB_KEYS.includes(e.feedback) ? e.feedback : 'none', doc: String(e.doc ?? '').slice(0, 500),
+      draft: String(e.draft ?? '').slice(0, 40000),
+      ideas: Array.isArray(e.ideas) ? e.ideas.map(x => String(x).slice(0, 200)).filter(Boolean).slice(0, 40) : [],
+      order: Number.isFinite(+e.order) ? +e.order : 0,
+    };
+  }
+  function normDay(d) {
+    d = d && typeof d === 'object' ? d : {};
+    return { minutes: clamp(Math.round(+d.minutes || 0), 0, 1440), sprints: clamp(Math.round(+d.sprints || 0), 0, 200), moves: clamp(Math.round(+d.moves || 0), 0, 500) };
+  }
+
+  /* ================= scoring ================= */
+  const essayXP = e => Math.round(e.limit * FRAC[e.stage]);
+  function realmCleared(sc) { const es = essaysOf(sc.id); return es.length > 0 && es.every(e => e.stage === 4); }
+  function totalXP() {
+    let t = sum(allEssays().map(essayXP));
+    for (const sc of S.schools) if (realmCleared(sc)) t += REALM_BONUS;
+    for (const d of Object.values(S.days)) t += (d.minutes || 0) * SPRINT_XP;
+    return t;
+  }
+  const levelOf = xp => Math.max(1, Math.floor((1 + Math.sqrt(1 + 8 * xp / 150)) / 2));
+  const levelBase = L => 75 * L * (L - 1);
+  const titleOf = L => TITLES[Math.min(L, TITLES.length) - 1];
+  function realmStats(sc) {
+    const es = essaysOf(sc.id), total = sum(es.map(e => e.limit)), got = sum(es.map(e => e.limit * FRAC[e.stage]));
+    const done = es.filter(e => e.stage === 4);
+    return { es, total, pct: total ? got / total : 0, done: done.length, words: sum(done.map(e => e.limit)) };
+  }
+  function dueInfo(sc) {
+    if (sc.submitted) return { cls: 'sent', text: 'Submitted', long: 'Submitted', d: null };
+    if (!sc.deadline) return { cls: '', text: 'No date', long: 'No deadline set', d: null };
+    const d = daysLeft(sc.deadline);
+    if (d < 0) return { cls: 'passed', text: 'Passed', long: `Deadline passed on ${fmtDate(sc.deadline)}`, d };
+    if (d === 0) return { cls: 'urgent', text: 'Due today', long: 'Due today', d };
+    return { cls: d <= 7 ? 'urgent' : d <= 21 ? 'soon' : '', text: `${d} day${d === 1 ? '' : 's'}`, long: `${d} day${d === 1 ? '' : 's'} left`, d };
+  }
+  function questScore(e) {
+    const sc = school(e.school);
+    if (!sc || sc.submitted || e.stage >= 4) return -1;
+    const d = sc.deadline ? daysLeft(sc.deadline) : 60;
+    const urgency = d < 0 ? 0.15 : 1 + 40 / Math.max(1, d);
+    return (1 - FRAC[e.stage]) * (e.limit + 60) * urgency;
+  }
+  const rankQuests = () => allEssays().map(e => [questScore(e), e]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  function nextQuest() {
+    const r = rankQuests();
+    if (!r.length) return null;
+    if (!S.nextId || !r.some(e => e.id === S.nextId)) S.nextId = r[0].id;
+    return S.essays[S.nextId];
+  }
+  function whyText(e) {
+    const sc = school(e.school), d = sc && sc.deadline ? daysLeft(sc.deadline) : null;
+    const where = e.stage === 0 ? 'not started yet' : `in ${STAGES[e.stage].name.toLowerCase()}`;
+    if (d == null) return `No deadline set · ${where}`;
+    if (d < 0) return `Deadline passed · ${where}`;
+    if (d === 0) return `Due today · ${where}`;
+    return `Due in ${d} day${d === 1 ? '' : 's'} · ${where}`;
+  }
+  function firstBoss() {
+    const up = S.schools.filter(sc => !sc.submitted && sc.deadline && daysLeft(sc.deadline) >= 0).sort((a, b) => (a.deadline < b.deadline ? -1 : 1));
+    if (!up.length) return null;
+    const date = up[0].deadline, group = up.filter(sc => sc.deadline === date);
+    const names = group.slice(0, 2).map(sc => sc.name).join(', ') + (group.length > 2 ? ` +${group.length - 2}` : '');
+    return { date, d: daysLeft(date), names, color: colorOf(group[0]) };
+  }
+  function streak() {
+    const active = k => { const d = S.days[k]; return !!d && ((d.minutes || 0) > 0 || (d.moves || 0) > 0); };
+    let k = actKey(), n = 0;
+    if (!active(k)) k = addDays(k, -1);
+    for (let i = 0; i < 3660 && active(k); i++) { n++; k = addDays(k, -1); }
+    return n;
+  }
+
+  /* ================= the scene ================= */
+  // A pixel world drawn at low resolution and scaled up. Each realm has its own biome and weather;
+  // the sky follows the real clock, and a little scribe walks along the ground during sprints.
+  const Scene = (() => {
+    const cvs = document.getElementById('scene');
+    const ctx = cvs.getContext('2d');
+    const bgc = document.createElement('canvas');
+    const bctx = bgc.getContext('2d');
+    const still = REDUCED;
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16);
+    const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+    const NIGHT = [12, 16, 42];
+    const SKY = [
+      [0, '#0b1030', '#1d2352'], [4.5, '#0e1338', '#2a2b5e'], [6, '#2b3372', '#c9718b'], [7, '#4d7fd1', '#f5b38b'],
+      [9, '#4895e6', '#b8e1f6'], [15, '#468fe0', '#c8e5f2'], [17.5, '#577fcf', '#f6c88f'], [19, '#3a3c86', '#ff8b5c'],
+      [20.2, '#1f2161', '#7b4a87'], [21.5, '#0f1441', '#2b2d63'], [24, '#0b1030', '#1d2352'],
+    ].map(([h, a, b]) => [h, hex(a), hex(b)]);
+    let W = 0, H = 0, P = 4, G = 0, TOP = 0, biome = 'home', pal = null, Z = {}, builtMin = -1, last = 0;
+    let stars = [], clouds = [], birds = [], parts = [], drops = [], nextBirds = 6, trans = null, walking = false, walkX = -12;
+
+    function rng(seed) {
+      return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    }
+    function noise(seed, step, n) {
+      const r = rng(seed), pts = [];
+      for (let i = 0; i < Math.ceil(n / step) + 2; i++) pts.push(r());
+      return x => { const a = x / step, i = Math.floor(a), f = a - i, s = f * f * (3 - 2 * f); return pts[i] * (1 - s) + pts[i + 1] * s; };
+    }
+    const month = () => new Date().getMonth();
+    const winterNow = () => { const m = month(); return m === 11 || m <= 1; };
+    const wetSeason = () => { const m = month(); return m === 11 || m <= 3; };
+    function weatherKind(b) {
+      const c = DEF[b].climate;
+      if (winterNow() && c === 'snowy') return 'snow';
+      if (winterNow() && c === 'rainy' && Math.floor(Date.now() / 864e5) % 3 !== 2) return 'rain';
+      return null;
+    }
+    function palette() {
+      const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+      let i = 0;
+      while (i < SKY.length - 2 && h >= SKY[i + 1][0]) i++;
+      const f = clamp((h - SKY[i][0]) / (SKY[i + 1][0] - SKY[i][0]), 0, 1);
+      const top = mix(SKY[i][1], SKY[i + 1][1], f), hor = mix(SKY[i][2], SKY[i + 1][2], f);
+      const elev = h >= 6 && h <= 19.5 ? Math.sin(Math.PI * (h - 6) / 13.5) : -Math.sin(Math.PI * ((h < 6 ? h + 24 : h) - 19.5) / 10.5);
+      const day = clamp((elev + 0.12) / 0.4, 0, 1);
+      const sun = mix(hex('#ffad66'), hex('#fff4cf'), clamp(elev * 2.2, 0, 1));
+      return { h, top, hor, elev, day, night: 1 - day, sun, light: mix(hex('#c9d2ff'), sun, day) };
+    }
+    // Darken a colour for the time of day, then fade it toward the horizon for distance.
+    function tone(c, haze = 0) {
+      const h = typeof c === 'string' ? hex(c) : c;
+      const n = mix(h, mix(h, NIGHT, 0.8), pal.night * 0.92);
+      return haze ? mix(n, pal.hor, haze) : n;
+    }
+    const snowColor = () => mix([236, 242, 255], NIGHT, pal.night * 0.55);
+
+    function painter(w, h, g, top, seed) {
+      const img = new ImageData(w, h), d = img.data, solid = new Uint8Array(w * h);
+      const p = { w, h, g, top, span: g - top, img, solid, mark: false, rand: rng(seed) };
+      p.k = clamp(p.span / 60, 0.5, 1.4);
+      p.s = v => Math.max(1, Math.round(v * p.k));
+      p.px = (x, y, c, a = 1) => {
+        x = Math.round(x); y = Math.round(y);
+        if (x < 0 || y < 0 || x >= w || y >= h) return;
+        const i = (y * w + x) * 4;
+        if (a >= 1) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; } else { d[i] += (c[0] - d[i]) * a; d[i + 1] += (c[1] - d[i + 1]) * a; d[i + 2] += (c[2] - d[i + 2]) * a; }
+        d[i + 3] = 255;
+        if (p.mark) solid[y * w + x] = 1;
+      };
+      p.rect = (x, y, rw, rh, c, a = 1) => { x = Math.round(x); y = Math.round(y); for (let yy = Math.max(0, y); yy < Math.min(h, y + rh); yy++) for (let xx = Math.max(0, x); xx < Math.min(w, x + rw); xx++) p.px(xx, yy, c, a); };
+      p.col = (x, y0, y1, c) => { for (let y = Math.max(0, Math.round(y0)); y < Math.min(h, Math.round(y1)); y++) p.px(x, y, c); };
+      p.disc = (cx, cy, r, c) => { for (let y = -r; y <= r; y++) { const hw = Math.floor(Math.sqrt(r * r - y * y) + 0.3); p.rect(cx - hw, cy + y, hw * 2 + 1, 1, c); } };
+      p.tri = (cx, by, half, ht, c) => { for (let i = 0; i < ht; i++) { const hw = Math.round(half * (i + 1) / ht); p.rect(cx - hw, by - ht + i, hw * 2 + 1, 1, c); } };
+      p.line = (x0, y0, x1, y1, c) => {
+        x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+        const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+        let err = dx + dy;
+        for (let n = 0; n < 2000; n++) { p.px(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
+      };
+      p.ridge = (seed2, step, amp, base, rough = 0.2, pow = 1) => {
+        const n1 = noise(seed2, step, w), n2 = noise(seed2 + 1, Math.max(4, step / 3.5), w), out = new Array(w);
+        for (let x = 0; x < w; x++) out[x] = Math.round(base - (Math.pow(n1(x), pow) * (1 - rough) + n2(x) * rough) * amp);
+        return out;
+      };
+      p.fill = (ridge, c, toY = g + 3, rim = null) => { for (let x = 0; x < w; x++) { p.col(x, ridge[x], toY, c); if (rim) p.px(x, ridge[x], rim); } };
+      p.ground = (ridge, c1, c2, steps = 6) => {
+        for (let x = 0; x < w; x++) for (let y = ridge[x]; y < h; y++) {
+          const f = clamp((y - ridge[x]) / Math.max(1, h - g), 0, 1);
+          p.px(x, y, mix(c1, c2, Math.min(steps, Math.floor(f * steps + BAYER[(y & 3) * 4 + (x & 3)])) / steps));
+        }
+      };
+      p.water = (y0, c1, c2) => {
+        for (let y = y0; y < g + 3; y++) { const f = (y - y0) / Math.max(1, g - y0); for (let x = 0; x < w; x++) p.px(x, y, mix(c1, c2, Math.min(5, Math.floor(f * 5 + BAYER[(y & 3) * 4 + (x & 3)])) / 5)); }
+      };
+      p.snowTop = (ridge, depth, c) => { for (let x = 0; x < w; x++) for (let k = 0; k < depth; k++) if (k === 0 || ((x + k) & 1) === 0) p.px(x, ridge[x] + k, c); };
+      return p;
+    }
+
+    /* ---- shared painters ---- */
+    function paintSky(p) {
+      const steps = 12;
+      for (let y = 0; y < Math.min(p.h, p.g + 3); y++) {
+        const f = clamp(y / p.g, 0, 1);
+        for (let x = 0; x < p.w; x++) p.px(x, y, mix(pal.top, pal.hor, Math.min(steps, Math.floor(f * steps + BAYER[(y & 3) * 4 + (x & 3)])) / steps));
+      }
+    }
+    function orbPos(p) {
+      if (pal.elev > -0.06) { const q = clamp((pal.h - 6) / 13.5, 0, 1); return { x: Math.round(p.w * (0.06 + 0.88 * q)), y: Math.round(p.g - 3 - Math.sin(Math.PI * q) * (p.span - 12)), sun: true }; }
+      const q = clamp(((pal.h < 6 ? pal.h + 24 : pal.h) - 19.5) / 10.5, 0, 1);
+      return { x: Math.round(p.w * (0.08 + 0.84 * q)), y: Math.round(p.g - 6 - Math.sin(Math.PI * q) * (p.span - 12)), sun: false };
+    }
+    function paintOrb(p, o) {
+      const R = p.w < 200 ? 3 : (P === 3 ? 4 : 5), halo = p.w < 200 ? 4 : 7, col = o.sun ? pal.sun : hex('#e8ecff');
+      for (let y = -R - halo; y <= R + halo; y++) for (let x = -R - halo; x <= R + halo; x++) {
+        const dd = Math.hypot(x, y);
+        if (dd <= R) p.px(o.x + x, o.y + y, col);
+        else if (dd <= R + halo && ((x + y) & 1) === 0) p.px(o.x + x, o.y + y, col, 0.3 * (1 - (dd - R) / halo));
+      }
+      if (!o.sun) { const shade = mix(pal.top, pal.hor, clamp((o.y - 1) / p.g, 0, 1)); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x, y) <= R - 0.5) p.px(o.x + x + 2, o.y + y - 1, shade); }
+    }
+    function mountains(p, seed, ampF, haze, color, snow) {
+      const r = p.ridge(seed, 64, p.span * ampF, p.g - 4, 0.18, 1.3), c = tone(color, haze);
+      p.fill(r, c, p.g + 3, mix(c, pal.light, 0.35));
+      if (snow) { const sc = mix(c, pal.light, 0.6), line = p.g - p.span * 0.42; for (let x = 0; x < p.w; x++) if (r[x] < line) for (let k = 1; k < 3; k++) if (k === 1 || ((x + k) & 1) === 0) p.px(x, r[x] + k, sc); }
+      return r;
+    }
+    function tufts(w) { return Array.from({ length: w }, (_, x) => ((x * 7919) % 11) < 5 ? 1 + ((x * 31) % 3) : 0); }
+    function tree(p, x, near, h, cold) {
+      const s = p.s, base = near[clamp(x, 0, p.w - 1)] + 1, trunk = tone('#4a3a2e', 0.05);
+      p.rect(x, base - h, s(2), h, trunk);
+      if (cold) { p.line(x, base - Math.round(h * 0.6), x - s(4), base - h - s(2), trunk); p.line(x + 1, base - Math.round(h * 0.7), x + s(5), base - h - s(1), trunk); p.line(x, base - h, x + s(1), base - h - s(4), trunk); }
+      else { p.disc(x, base - h, s(5), tone('#2f6b3f', 0.05)); p.disc(x - s(2), base - h - s(2), s(3), tone('#3f8a4f', 0.05)); }
+    }
+    function pine(p, x, base, h, cold) {
+      const s = p.s;
+      p.rect(x, base - s(2), 1, s(2) + 1, tone('#4a3424'));
+      p.tri(x, base - s(2), Math.max(2, Math.round(h * 0.32)), h, tone('#1f4a35', 0.06));
+      p.tri(x, base - s(2) - Math.round(h * 0.42), Math.max(1, Math.round(h * 0.2)), Math.round(h * 0.58), tone('#2d6346', 0.06));
+      if (cold) p.tri(x, base - s(2) - Math.round(h * 0.72), Math.max(1, Math.round(h * 0.1)), Math.round(h * 0.28), snowColor());
+    }
+    function palmTrunk(p, z, x, near, h, lean, thin) {
+      const s = p.s, base = near[clamp(x, 0, p.w - 1)] + 1, tc = tone('#8a6a45', 0.04), tr = tone('#6b4f32', 0.04);
+      let cx = x, cy = base;
+      for (let i = 0; i < h; i++) { const f = i / h; cx = x + Math.round(Math.sin(f * 1.4) * lean * h * 0.2); cy = base - i; p.rect(cx, cy, thin ? 1 : s(2), 1, i % 3 === 0 ? tr : tc); }
+      z.palms.push({ x: cx + (thin ? 0 : 1), y: cy - 1, size: Math.max(4, Math.round(h * 0.3)), ph: p.rand() * 6 });
+    }
+    function fronds(plot, pm, sway) {
+      const g1 = tone('#3f9a52', 0.03), g2 = tone('#2c7340', 0.03), nut = tone('#6b4a2a');
+      const dirs = [[-1, -0.3], [-0.7, -0.75], [0.05, -1], [0.75, -0.7], [1, -0.25], [-0.6, 0.35], [0.65, 0.4]];
+      dirs.forEach(([dx, dy], k) => { for (let i = 1; i <= pm.size; i++) { const f = i / pm.size; plot(Math.round(pm.x + dx * i + sway * f), Math.round(pm.y + dy * i * 0.55 + f * f * pm.size * 0.5), k % 2 ? g2 : g1); } });
+      plot(pm.x - 1, pm.y + 1, nut); plot(pm.x + 1, pm.y + 1, nut);
+    }
+    function saguaro(p, x, near, h) {
+      const s = p.s, base = near[clamp(x, 0, p.w - 1)] + 1, g = tone('#3f8a4a', 0.05), gl = tone('#5fae5f', 0.05), w = s(3), aw = s(2);
+      p.rect(x, base - h, w, h, g); p.rect(x, base - h, 1, h, gl);
+      const ay = base - Math.round(h * 0.55);
+      p.rect(x - s(4), ay, s(4), aw, g); p.rect(x - s(4), ay - s(5), aw, s(5), g);
+      const by = base - Math.round(h * 0.72);
+      p.rect(x + w, by, s(3), aw, g); p.rect(x + w + s(3) - aw, by - s(4), aw, s(4) + aw, g);
+    }
+    function castle(p, cx, ridge, z) {
+      const s = p.s, base = ridge[clamp(cx, 0, p.w - 1)] + 2;
+      const stone = tone('#bdb6d9', 0.22), shade = tone('#8c86ad', 0.22), roof = tone('#8a62d6', 0.15), dark = tone('#241f3a', 0.1);
+      const kw = s(24), kh = s(13), tw = s(7), th = s(21), x0 = cx - (kw >> 1);
+      p.rect(x0, base - kh, kw, kh, stone);
+      for (let x = x0; x < x0 + kw; x += s(4)) p.rect(x, base - kh - s(2), s(2), s(2), stone);
+      z.flags = []; z.lights = z.lights || [];
+      for (const tx of [x0 - tw + s(2), x0 + kw - s(2)]) {
+        p.rect(tx, base - th, tw, th, shade); p.rect(tx, base - th, 1, th, mix(shade, pal.light, 0.25));
+        p.tri(tx + (tw >> 1), base - th, (tw >> 1) + 1, s(7), roof);
+        z.flags.push({ x: tx + (tw >> 1), y: base - th - s(7) });
+        const wx = tx + (tw >> 1) - (s(2) >> 1), wy = base - th + s(5);
+        p.rect(wx, wy, s(2), s(3), dark); z.lights.push({ x: wx, y: wy, w: s(2), h: s(3), r: 0, p: 1 });
+      }
+      const cw = s(9), ch = s(20);
+      p.rect(cx - (cw >> 1), base - ch, cw, ch, stone);
+      p.tri(cx, base - ch, (cw >> 1) + 2, s(9), roof);
+      z.flags.push({ x: cx, y: base - ch - s(9) });
+      p.rect(cx - s(3), base - s(7), s(6), s(7), dark); p.rect(cx - s(2), base - s(8), s(4), 1, dark);
+      for (const wx of [x0 + s(4), x0 + kw - s(6)]) { p.rect(wx, base - s(10), s(2), s(3), dark); z.lights.push({ x: wx, y: base - s(10), w: s(2), h: s(3), r: 0.3, p: 0.8 }); }
+      const cwy = base - ch + s(5);
+      p.rect(cx - 1, cwy, s(2), s(3), dark); z.lights.push({ x: cx - 1, y: cwy, w: s(2), h: s(3), r: 0, p: 1 });
+    }
+    function dome(p, z, cx, near) {
+      const s = p.s, base = near[clamp(cx, 0, p.w - 1)] + 1;
+      const st = tone('#ddd6c6', 0.05), stDk = tone('#a9a291', 0.05), stHi = mix(st, pal.light, 0.3), dark = tone('#2c2a35', 0.05), domeC = tone('#cbc5b6', 0.05);
+      const bw = s(46), bh = s(11), x0 = cx - (bw >> 1);
+      p.rect(x0, base - bh, bw, bh, st);
+      for (let x = x0 + 2; x < x0 + bw - 2; x += s(3)) p.rect(x + 1, base - bh + s(3), 1, bh - s(4), stDk);
+      p.rect(x0 - 1, base - bh - s(2), bw + 2, s(2), stHi);
+      for (let x = x0 + 3; x < x0 + bw - 3; x += s(6)) { p.rect(x, base - s(6), 1, s(3), dark); z.lights.push({ x, y: base - s(6), w: 1, h: s(3), r: p.rand(), p: 0.7 }); }
+      const pw = s(20);
+      p.rect(cx - (pw >> 1), base - bh - s(5), pw, s(3), st); p.tri(cx, base - bh - s(5), (pw >> 1) + 1, s(4), stHi);
+      const dw = s(18), dy = base - bh - s(9);
+      p.rect(cx - (dw >> 1), dy, dw, s(4), st);
+      for (let x = cx - (dw >> 1) + 1; x < cx + (dw >> 1); x += 2) p.px(x, dy + 1, stDk);
+      const R = s(9);
+      for (let y = 0; y <= R; y++) { const hw = Math.floor(Math.sqrt(R * R - y * y) + 0.3); p.rect(cx - hw, dy - y, hw * 2 + 1, 1, y > R * 0.7 ? stHi : domeC); p.px(cx + hw, dy - y, stDk); }
+      p.rect(cx - 1, dy - R - s(3), s(3), s(3), st); p.px(cx, dy - R - s(3) - 1, stDk);
+    }
+
+    /* ---- biomes ---- */
+    const DEF = {
+      home: {
+        climate: 'snowy',
+        paint(p, z, cold) {
+          mountains(p, 11, 0.62, 0.42, '#6f87c3', true);
+          const mid = p.ridge(21, 44, p.span * 0.22, p.g - 2, 0.2), mc = tone('#46748f', 0.2);
+          p.fill(mid, mc, p.g + 3, mix(mc, pal.light, 0.3));
+          if (cold) p.snowTop(mid, 1, mix(mc, snowColor(), 0.7));
+          castle(p, Math.round(p.w * 0.76), mid, z);
+          const near = p.ridge(31, 22, 3, p.g, 0.2), nc = tone('#3c7b50', 0.06), gc = tone('#86d77e');
+          p.ground(near, nc, tone('#16301f'));
+          for (let x = 0; x < p.w; x++) p.px(x, near[x], mix(nc, gc, 0.55));
+          if (cold) p.snowTop(near, 2, snowColor());
+          z.near = near; z.grass = cold ? null : gc; z.tufts = tufts(p.w);
+        },
+        anim(t) { dTufts(t); dLights(t); dFlags(t); },
+      },
+      plains: {
+        climate: 'snowy',
+        paint(p, z, cold) {
+          const s = p.s;
+          const far = p.ridge(41, 70, p.span * 0.16, p.g - 7, 0.25), fc = tone('#7f9bb5', 0.45);
+          p.fill(far, fc, p.g + 3, mix(fc, pal.light, 0.3));
+          const trees = p.ridge(42, 5, s(5), p.g - 3, 0.55), tc = tone(cold ? '#3e4f4a' : '#2f5a3a', 0.15);
+          p.fill(trees, tc, p.g + 3, mix(tc, pal.light, 0.2));
+          if (cold) p.snowTop(trees, 1, mix(tc, snowColor(), 0.6));
+          const bx = Math.round(p.w * 0.64), base = p.g - 1, bw = s(16), bh = s(10);
+          const red = tone('#b5403a', 0.05), redDk = tone('#7a2a2a', 0.05), white = tone('#e9e4dc', 0.05), grey = tone('#b9bcc4', 0.08), greyDk = tone('#8b8f99', 0.08);
+          p.rect(bx, base - bh, bw, bh, red);
+          p.tri(bx + (bw >> 1), base - bh, (bw >> 1) + 1, s(6), cold ? mix(redDk, snowColor(), 0.75) : redDk);
+          const dw = s(6), dx = bx + ((bw - dw) >> 1);
+          p.rect(dx, base - s(6), dw, s(6), redDk); p.line(dx, base - s(6), dx + dw - 1, base - 1, white); p.line(dx + dw - 1, base - s(6), dx, base - 1, white);
+          const lw = bx + (bw >> 1) - 1;
+          p.rect(lw, base - bh - s(3), s(2), s(2), tone('#2a2030'));
+          z.lights = [{ x: lw, y: base - bh - s(3), w: s(2), h: s(2), r: 0, p: 1 }];
+          const sx = bx + bw + s(2), sh = s(17), sw = s(5);
+          p.disc(sx + (sw >> 1), base - sh, sw >> 1, grey);
+          p.rect(sx, base - sh, sw, sh, grey);
+          for (let y = base - sh + 2; y < base; y += 3) p.rect(sx, y, sw, 1, greyDk);
+          const wx = Math.round(p.w * 0.9), wh = s(14), tw = s(9);
+          p.line(wx - s(3), base, wx - s(2), base - wh, greyDk); p.line(wx + s(3), base, wx + s(2), base - wh, greyDk);
+          p.rect(wx - (tw >> 1), base - wh - s(5), tw, s(5), grey); p.rect(wx - (tw >> 1) + 1, base - wh - s(6), tw - 2, 1, grey); p.rect(wx - 1, base - wh - s(7), s(2), 1, greyDk);
+          const near = p.ridge(43, 30, 2, p.g, 0.2);
+          const g1 = tone(cold ? '#e9eef7' : '#d9a943', 0.03), g2 = tone(cold ? '#dde4f0' : '#b9862f', 0.03), deep = tone(cold ? '#6a7489' : '#5c3f1c');
+          for (let x = 0; x < p.w; x++) for (let y = near[x]; y < p.h; y++) {
+            const f = clamp((y - near[x]) / Math.max(1, p.h - p.g), 0, 1), row = ((y - near[x]) >> 1) & 1;
+            p.px(x, y, mix(row ? g1 : g2, deep, Math.min(5, Math.floor(f * 5 + BAYER[(y & 3) * 4 + (x & 3)])) / 5));
+          }
+          if (cold) for (let x = 1; x < p.w; x += 5) for (let y = near[x] + 2; y < p.g + 12; y += 4) p.px(x, y, tone('#a68f6e'));
+          const brown = tone('#6b4a32', 0.05);
+          for (let x = 2; x < p.w; x += s(7)) p.rect(x, near[x] - s(4), 1, s(4), brown);
+          for (let x = 0; x < p.w; x++) p.px(x, near[x] - s(3), brown);
+          z.near = near; z.grass = null;
+        },
+        anim(t) { dLights(t); },
+      },
+      desert: {
+        climate: 'sunny',
+        paint(p, z) {
+          const s = p.s;
+          mountains(p, 51, 0.6, 0.38, '#7a6aa8', winterNow());
+          const mesa = new Array(p.w).fill(p.g + 9);
+          for (const [fx, fw, fh] of [[0.06, 0.2, 0.34], [0.34, 0.18, 0.24], [0.6, 0.28, 0.4]]) {
+            const x0 = Math.round(p.w * fx), w = Math.round(p.w * fw), top = Math.round(p.g - p.span * fh);
+            for (let x = x0 - s(6); x < x0 + w + s(6); x++) { if (x < 0 || x >= p.w) continue; const edge = x < x0 ? x0 - x : x >= x0 + w ? x - (x0 + w) + 1 : 0; mesa[x] = Math.min(mesa[x], top + edge * 2); }
+          }
+          const rock = tone('#c2653d', 0.18), rockDk = tone('#94472b', 0.18), rockHi = mix(rock, pal.light, 0.35);
+          for (let x = 0; x < p.w; x++) { if (mesa[x] > p.g) continue; for (let y = mesa[x]; y < p.g + 3; y++) p.px(x, y, (y - mesa[x]) % 5 === 3 ? rockDk : rock); p.px(x, mesa[x], rockHi); }
+          const near = p.ridge(53, 26, 2, p.g, 0.3);
+          p.ground(near, tone('#dcb47a', 0.04), tone('#7a5230'));
+          for (let x = 0; x < p.w; x++) p.px(x, near[x], tone('#ecc995', 0.03));
+          for (let i = 0; i < p.w / 25; i++) { const x = Math.floor(p.rand() * p.w); p.rect(x, near[x] + 2 + Math.floor(p.rand() * 6), s(2), 1, tone('#8a6038')); }
+          for (const fx of [0.3, 0.64, 0.9]) saguaro(p, Math.round(p.w * fx), near, s(fx === 0.64 ? 18 : 14));
+          z.near = near; z.grass = null; z.tumble = { x: -40, wait: 5 };
+        },
+        anim(t, dt) { dTumble(t, dt); },
+      },
+      city: {
+        climate: 'rainy',
+        paint(p, z, cold) {
+          const s = p.s, r = p.rand;
+          z.lights = [];
+          const farC = tone('#8ea2c8', 0.5);
+          for (let x = 0; x < p.w;) { const w = s(5 + r() * 8), h = Math.round(p.span * (0.15 + r() * 0.3)); p.rect(x, p.g - h, w, h + 3, farC); x += w + (r() < 0.3 ? s(2) : 0); }
+          const bc = tone('#33405e', 0.12), bcHi = mix(bc, pal.light, 0.18), win = tone('#4a5a7e', 0.1);
+          const tx = Math.round(p.w * 0.72);
+          for (let x = -s(4); x < p.w;) {
+            const w = s(7 + r() * 9), h = Math.round(p.span * (0.18 + r() * 0.42));
+            if (x + w > tx - s(9) && x < tx + s(9)) { x = tx + s(9); continue; }
+            p.rect(x, p.g - h, w, h + 3, bc); p.rect(x, p.g - h, 1, h, bcHi);
+            for (let wy = p.g - h + 2; wy < p.g - 2; wy += 3) for (let wx = x + 2; wx < x + w - 1; wx += 2) { p.px(wx, wy, win); z.lights.push({ x: wx, y: wy, w: 1, h: 1, r: r(), p: 0.55, f: r() < 0.08 }); }
+            x += w + (r() < 0.25 ? s(2) : 1);
+          }
+          const tw = s(10), th = Math.round(p.span * 0.82);
+          p.rect(tx - (tw >> 1), p.g - th, tw, th + 3, bc); p.rect(tx - (tw >> 1), p.g - th, 1, th, bcHi);
+          p.rect(tx - (tw >> 1) + s(2), p.g - th - s(5), tw - s(4), s(5), bc);
+          p.rect(tx - 1, p.g - th - s(12), 1, s(7), bcHi);
+          z.antenna = { x: tx - 1, y: p.g - th - s(12) };
+          for (let wy = p.g - th + 3; wy < p.g - 2; wy += 3) for (let wx = tx - (tw >> 1) + 2; wx < tx + (tw >> 1) - 1; wx += 2) { p.px(wx, wy, win); z.lights.push({ x: wx, y: wy, w: 1, h: 1, r: r(), p: 0.7 }); }
+          const near = p.ridge(61, 20, 1.5, p.g, 0.2);
+          p.ground(near, tone('#3d6b48', 0.04), tone('#14241b'));
+          const road = tone('#3a3d48'), lane = tone('#d9c25a');
+          p.rect(0, p.g - 1, p.w, s(3), road);
+          for (let x = 0; x < p.w; x += 6) p.rect(x, p.g, 3, 1, lane);
+          for (const fx of [0.05, 0.6, 0.86, 0.93, 0.98]) pine(p, Math.round(p.w * fx), p.g - 1, s(9 + r() * 5), cold);
+          z.near = new Array(p.w).fill(p.g - 1); z.grass = null; z.roadY = p.g - 1; z.roadX0 = 0;
+          z.cars = Array.from({ length: Math.max(3, Math.round(p.w / 60)) }, () => ({ x: r() * p.w, v: (r() < 0.5 ? -1 : 1) * (12 + r() * 10), c: ['#ff6b6b', '#66adff', '#ffd166', '#e9e4dc'][Math.floor(r() * 4)] }));
+        },
+        anim(t, dt) { dLights(t); dAntenna(t); dCars(t, dt); },
+      },
+      coast: {
+        climate: 'sunny',
+        paint(p, z) {
+          const s = p.s, r = p.rand, hz = Math.round(p.g - p.span * 0.34);
+          const isl = p.ridge(71, 40, p.span * 0.12, hz, 0.3), ic = tone('#5a6f9c', 0.45);
+          for (let x = 0; x < p.w * 0.45; x++) p.col(x, isl[x], hz + 1, ic);
+          p.water(hz, mix(pal.hor, tone('#2f6db0'), 0.5), tone('#17497f'));
+          if (z.orb && z.orb.y < hz) { const oc = z.orb.sun ? pal.sun : hex('#dfe6ff'); for (let y = hz + 1; y < p.g; y++) { const hw = 1 + Math.round((y - hz) / 4); for (let x = z.orb.x - hw; x <= z.orb.x + hw; x++) if (((x + y) & 1) === 0 && r() < 0.6) p.px(x, y, oc, 0.55); } }
+          const near = p.ridge(73, 30, 2, p.g + 1, 0.3);
+          p.ground(near, tone('#e3c38e', 0.03), tone('#8a6238'));
+          for (let x = 0; x < p.w; x++) { p.px(x, near[x], tone('#c9a66f')); p.px(x, near[x] + 1, tone('#c9a66f')); }
+          z.palms = [];
+          for (const [fx, hh] of [[0.06, 22], [0.76, 24], [0.86, 19], [0.95, 26]]) palmTrunk(p, z, Math.round(p.w * fx), near, s(hh), fx > 0.9 ? -1 : 1);
+          z.near = near; z.grass = null; z.hz = hz;
+          z.waves = Array.from({ length: Math.round(p.w * (p.g - hz) / 90) }, () => ({ x: r() * p.w, y: hz + 2 + Math.floor(r() * Math.max(1, p.g - hz - 4)), len: 2 + Math.floor(r() * 4), v: 2 + r() * 4 }));
+          z.foam = true;
+        },
+        anim(t, dt) { dWaves(t, dt); dPalms(t); },
+      },
+      river: {
+        climate: 'snowy',
+        paint(p, z, cold) {
+          const s = p.s, r = p.rand, bank = Math.round(p.g - p.span * 0.26);
+          z.lights = [];
+          const fc = tone('#8b9dc4', 0.42), fcHi = mix(fc, pal.light, 0.25);
+          for (let x = 0; x < p.w;) {
+            const tall = r() < 0.12, w = s(tall ? 6 : 4 + r() * 7), h = Math.round(p.span * (tall ? 0.55 + r() * 0.15 : 0.08 + r() * 0.3));
+            p.rect(x, bank - h, w, h + 1, fc); p.rect(x, bank - h, 1, h, fcHi);
+            if (tall) p.tri(x + (w >> 1), bank - h, w >> 1, s(3), fc);
+            for (let wy = bank - h + 2; wy < bank - 1; wy += 3) for (let wx = x + 1; wx < x + w - 1; wx += 2) z.lights.push({ x: wx, y: wy, w: 1, h: 1, r: r(), p: 0.45 });
+            x += w + (r() < 0.3 ? s(3) : 1);
+          }
+          p.rect(0, bank, p.w, 2, tone('#3b4a5f', 0.25));
+          p.water(bank + 2, mix(pal.hor, tone('#3a6a9a'), 0.45), tone('#1d3f66'));
+          const near = p.ridge(83, 24, 2, p.g, 0.2);
+          p.ground(near, tone(cold ? '#cfd8e6' : '#3d6b48', 0.03), tone('#15231c'));
+          if (cold) p.snowTop(near, 2, snowColor());
+          dome(p, z, Math.round(p.w * 0.76), near);
+          for (const fx of [0.04, 0.56, 0.97]) tree(p, Math.round(p.w * fx), near, s(10), cold);
+          z.near = near; z.grass = null;
+          z.waves = Array.from({ length: Math.round(p.w / 8) }, () => ({ x: r() * p.w, y: bank + 3 + Math.floor(r() * Math.max(1, p.g - bank - 5)), len: 2 + Math.floor(r() * 3), v: 1.5 + r() * 2 }));
+          z.boats = cold ? [] : [0.35, 0.7].map(f => ({ x: r() * p.w, y: bank + 3 + Math.round((p.g - bank - 6) * f), v: 1.5 + r() * 2 }));
+        },
+        anim(t, dt) { dWaves(t, dt); dBoats(t, dt); dLights(t); },
+      },
+      bridges: {
+        climate: 'snowy',
+        paint(p, z, cold) {
+          const s = p.s, r = p.rand;
+          z.lights = [];
+          const hills = p.ridge(91, 46, p.span * 0.55, p.g - 6, 0.25), hc = tone(cold ? '#6f7d86' : '#4b6b55', 0.32);
+          p.fill(hills, hc, p.g + 3, mix(hc, pal.light, 0.3));
+          if (cold) p.snowTop(hills, 1, mix(hc, snowColor(), 0.6));
+          const colors = ['#d9d4c7', '#c98b6b', '#9fb3c8', '#e0c36a'];
+          for (let i = 0; i < p.w / 7; i++) {
+            const x = Math.floor(r() * p.w), y = hills[x] + s(2) + Math.floor(r() * Math.max(1, (p.g - hills[x]) * 0.6));
+            if (y > p.g - s(6)) continue;
+            p.rect(x, y, s(3), s(2), tone(colors[i % 4], 0.25)); p.rect(x, y - 1, s(3), 1, tone('#5a3a32', 0.25));
+            z.lights.push({ x: x + 1, y: y + 1, w: 1, h: 1, r: r(), p: 0.6 });
+          }
+          const rv = Math.round(p.g - p.span * 0.2);
+          p.water(rv, mix(pal.hor, tone('#3b6c8c'), 0.5), tone('#1c3d56'));
+          const bc = tone('#55627d', 0.3);
+          for (let x = Math.round(p.w * 0.14); x < p.w * 0.36;) {
+            const w = s(4 + r() * 5), h = Math.round(p.span * (0.15 + r() * 0.35));
+            p.rect(x, rv - h, w, h, bc);
+            for (let wy = rv - h + 2; wy < rv - 1; wy += 3) for (let wx = x + 1; wx < x + w - 1; wx += 2) z.lights.push({ x: wx, y: wy, w: 1, h: 1, r: r(), p: 0.5 });
+            x += w + 1;
+          }
+          const yb = tone('#f2c14e', 0.06), ybDk = tone('#c99a2e', 0.06), pier = tone('#6c6f78', 0.06);
+          const x0 = Math.round(p.w * 0.46), deck = rv - s(1), th = s(8), seg = s(6);
+          p.rect(x0, deck, p.w - x0, s(2), yb);
+          p.rect(x0 + s(4), deck - th, p.w - x0 - s(4), 1, yb);
+          for (let x = x0 + s(4), k = 0; x < p.w; x += seg, k++) { p.rect(x, deck - th, 1, th, ybDk); if (k % 2) p.line(x, deck - th, x + seg, deck, yb); else p.line(x, deck, x + seg, deck - th, yb); }
+          for (let x = x0 + s(20); x < p.w; x += s(34)) p.rect(x, deck + s(2), s(3), p.g - deck, pier);
+          const near = p.ridge(93, 20, 2, p.g, 0.2);
+          p.ground(near, tone(cold ? '#cdd6e4' : '#3f6a4a', 0.03), tone('#14211b'));
+          if (cold) p.snowTop(near, 2, snowColor());
+          for (const fx of [0.05, 0.3]) tree(p, Math.round(p.w * fx), near, s(9), cold);
+          z.near = near; z.grass = null; z.roadY = deck - 1; z.roadX0 = x0;
+          z.cars = Array.from({ length: 3 }, () => ({ x: x0 + r() * (p.w - x0), v: (r() < 0.5 ? -1 : 1) * (10 + r() * 8), c: ['#ff6b6b', '#66adff', '#e9e4dc'][Math.floor(r() * 3)] }));
+          z.waves = Array.from({ length: Math.round(p.w / 10) }, () => ({ x: r() * p.w, y: rv + 2 + Math.floor(r() * Math.max(1, p.g - rv - 4)), len: 2 + Math.floor(r() * 3), v: 1 + r() * 2 }));
+        },
+        anim(t, dt) { dWaves(t, dt); dLights(t); dCars(t, dt); },
+      },
+      prairie: {
+        climate: 'snowy',
+        paint(p, z, cold) {
+          const s = p.s, r = p.rand, hz = Math.round(p.g - p.span * 0.12);
+          const clumps = p.ridge(101, 7, s(3), hz, 0.6), cc = tone('#4f6f5e', 0.45);
+          for (let x = 0; x < p.w; x++) if (Math.sin(x * 0.07) + Math.sin(x * 0.023 + 1) > 0.6) p.col(x, clumps[x], hz + 1, cc);
+          const f1 = tone(cold ? '#e3e9f3' : '#7da64e', 0.12), f2 = tone(cold ? '#c6cfdd' : '#c9a54a', 0.12);
+          for (let y = hz; y < p.g + 3; y++) { const band = Math.floor(Math.sqrt(y - hz + 1) * 1.6) & 1; for (let x = 0; x < p.w; x++) p.px(x, y, band ? f1 : f2); }
+          const ex = Math.round(p.w * 0.58), eb = hz + 2, gc = tone('#c8c3b8', 0.25), gd = tone('#9c978c', 0.25);
+          p.rect(ex, eb - s(20), s(8), s(20), gc);
+          for (let i = 0; i < 3; i++) { p.rect(ex + s(9) + i * s(4), eb - s(15), s(3), s(15), gd); p.rect(ex + s(9) + i * s(4), eb - s(16), s(3), 1, gc); }
+          p.rect(ex + s(2), eb - s(25), s(4), s(5), gc);
+          z.turbines = [];
+          for (const [fx, hf, haze] of [[0.12, 0.35, 0.35], [0.3, 0.42, 0.3], [0.74, 0.6, 0.12], [0.85, 0.75, 0.08], [0.95, 0.66, 0.1]]) {
+            const x = Math.round(p.w * fx), base = hz + 3, th = Math.round(p.span * hf), c = tone('#e6eaf0', haze);
+            p.col(x, base - th, base, c);
+            if (th > 30) p.col(x + 1, base - Math.round(th * 0.6), base, c);
+            z.turbines.push({ x, y: base - th, len: Math.round(th * 0.42), sp: 1.2 + r() * 0.8, ph: r() * 6.3, c });
+          }
+          const near = p.ridge(103, 18, 2, p.g, 0.3);
+          const stalk = tone(cold ? '#c9c1b2' : '#4f8a3a', 0.02), leaf = tone(cold ? '#e8edf5' : '#6fae4a', 0.02), deep = tone(cold ? '#6a7489' : '#1d3318');
+          for (let x = 0; x < p.w; x++) for (let y = near[x] - (cold ? 0 : s(3)); y < p.h; y++) {
+            if (!cold && y < near[x] && x % 3 !== 0) continue;
+            const f = clamp((y - near[x]) / Math.max(1, p.h - p.g), 0, 1);
+            p.px(x, y, mix(x % 3 === 0 ? stalk : leaf, deep, Math.min(5, Math.floor(f * 5 + BAYER[(y & 3) * 4 + (x & 3)])) / 5));
+          }
+          if (!cold) for (let x = 0; x < p.w; x += 3) p.px(x, near[x] - s(3) - 1, tone('#e0c25a'));
+          z.near = near; z.grass = null;
+        },
+        anim(t) { dTurbines(t); },
+      },
+      goldhills: {
+        climate: 'sunny',
+        paint(p, z) {
+          const s = p.s, r = p.rand, wet = wetSeason();
+          z.lights = [];
+          const far = p.ridge(111, 58, p.span * 0.5, p.g - 6, 0.22), fc = tone('#3f5c66', 0.36);
+          p.fill(far, fc, p.g + 3, mix(fc, pal.light, 0.3));
+          const hills = p.ridge(112, 40, p.span * 0.24, p.g - 2, 0.2), hc = tone(wet ? '#6aa257' : '#d2ae5a', 0.12);
+          p.fill(hills, hc, p.g + 3, mix(hc, pal.light, 0.35));
+          for (let i = 0; i < p.w / 18; i++) { const x = Math.floor(r() * p.w), y = hills[x] + s(2) + Math.floor(r() * s(4)); p.disc(x, y, s(2), tone('#2f5a34', 0.12)); p.px(x - 1, y - 1, tone('#447a46', 0.12)); }
+          const a0 = Math.round(p.w * 0.48), a1 = Math.round(p.w * 0.65), ab = p.g - 1, sand = tone('#dcc597', 0.05), tile = tone('#b9573d', 0.05), dark = tone('#5a4636', 0.05);
+          p.rect(a0, ab - s(7), a1 - a0, s(7), sand);
+          p.rect(a0 - 1, ab - s(9), a1 - a0 + 2, s(2), tile);
+          for (let x = a0 + s(2); x < a1 - s(2); x += s(4)) { p.rect(x, ab - s(4), s(2), s(4), dark); p.px(x, ab - s(5), dark); }
+          const tx = Math.round(p.w * 0.7), tw = s(7), th = Math.round(p.span * 0.72), cream = tone('#e6d6b3', 0.04), creamDk = tone('#c2b08c', 0.04);
+          p.rect(tx - (tw >> 1), p.g - th, tw, th + 2, cream); p.rect(tx + (tw >> 1) - 1, p.g - th, 1, th, creamDk);
+          for (let y = p.g - th + s(10); y < p.g - s(4); y += s(5)) p.rect(tx, y, 1, s(2), creamDk);
+          const by = p.g - th - s(6);
+          p.rect(tx - (tw >> 1) - 1, by, tw + 2, s(6), cream);
+          for (let x = tx - (tw >> 1); x < tx + (tw >> 1); x += 2) p.rect(x, by + s(2), 1, s(3), dark);
+          z.lights.push({ x: tx - (tw >> 1), y: by + s(2), w: tw, h: s(3), r: 0, p: 1 });
+          const R = s(4);
+          for (let y = 0; y <= R; y++) { const hw = Math.floor(Math.sqrt(R * R - y * y) + 0.3); p.rect(tx - hw, by - y, hw * 2 + 1, 1, tile); }
+          p.px(tx, by - R - 1, creamDk);
+          const near = p.ridge(113, 26, 2, p.g, 0.2);
+          p.ground(near, tone('#4f8f4a', 0.04), tone('#142a1a'));
+          for (let x = 0; x < p.w; x++) p.px(x, near[x], tone('#7fc56a', 0.03));
+          z.palms = [];
+          for (let x = Math.round(p.w * 0.8); x < p.w + s(4); x += s(7)) palmTrunk(p, z, x, near, s(20 + r() * 6), 1, true);
+          palmTrunk(p, z, Math.round(p.w * 0.06), near, s(22), 1);
+          z.near = near; z.grass = tone('#7fc56a'); z.tufts = tufts(p.w);
+        },
+        anim(t) { dTufts(t); dPalms(t); dLights(t); },
+      },
+    };
+    const KEYS = Object.keys(DEF);
+    const seedOf = b => 1000 + KEYS.indexOf(b) * 97;
+
+    /* ---- per-frame drawing ---- */
+    function dTufts(t) {
+      if (!Z.tufts || !Z.grass) return;
+      ctx.fillStyle = css(Z.grass, 0.85);
+      for (let x = 0; x < W; x += 2) { const h = Z.tufts[x]; if (!h) continue; const y = Z.near[x], sw = !still && Math.sin(t * 1.7 + x * 0.4) > 0.55 ? 1 : 0; if (h > 1) ctx.fillRect(x, y - h + 1, 1, h - 1); ctx.fillRect(x + sw, y - h, 1, 1); }
+    }
+    function dLights(t) {
+      if (!Z.lights || pal.night < 0.25) return;
+      const a = Math.min(1, (pal.night - 0.25) * 1.8);
+      for (const L of Z.lights) { if (L.r > L.p) continue; const fl = !still && L.f && Math.sin(t * 2.3 + L.r * 40) > 0.95 ? 0.35 : 1; ctx.fillStyle = `rgba(255,212,128,${(a * fl).toFixed(3)})`; ctx.fillRect(L.x, L.y, L.w, L.h); }
+    }
+    function dFlags(t) {
+      if (!Z.flags) return;
+      const f = still ? 0 : Math.floor(t * 3) & 1;
+      for (const fl of Z.flags) {
+        ctx.fillStyle = css(tone('#3a3350')); ctx.fillRect(fl.x, fl.y - 5, 1, 5);
+        ctx.fillStyle = css(tone('#ff719e'));
+        if (f) { ctx.fillRect(fl.x + 1, fl.y - 5, 3, 1); ctx.fillRect(fl.x + 1, fl.y - 4, 4, 1); } else { ctx.fillRect(fl.x + 1, fl.y - 5, 4, 1); ctx.fillRect(fl.x + 1, fl.y - 4, 3, 1); }
+      }
+    }
+    function dTumble(t, dt) {
+      const T = Z.tumble;
+      if (!T || still) return;
+      if (T.x < -30) { T.wait -= dt; if (T.wait <= 0) T.x = -10; return; }
+      T.x += 14 * dt;
+      if (T.x > W + 10) { T.x = -40; T.wait = 15 + Math.random() * 20; return; }
+      const x = Math.round(T.x), gy = Z.near[clamp(x, 0, W - 1)] - 4 - Math.round(Math.abs(Math.sin(t * 5)) * 2), ph = Math.floor(t * 8) & 3;
+      ctx.fillStyle = css(tone('#a07a48'));
+      [[1, 0], [2, 0], [0, 1], [3, 1], [0, 2], [3, 2], [1, 3], [2, 3], [1, 1], [2, 2]].forEach(([dx, dy], i) => { if ((i + ph) % 3) ctx.fillRect(x + dx, gy + dy, 1, 1); });
+    }
+    function dAntenna(t) { if (!Z.antenna) return; if (still || Math.floor(t * 1.2) & 1) { ctx.fillStyle = '#ff4d4d'; ctx.fillRect(Z.antenna.x, Z.antenna.y - 1, 1, 1); } }
+    function dCars(t, dt) {
+      if (!Z.cars) return;
+      const x0 = Z.roadX0 || 0, span = W - x0 + 10, night = pal.night > 0.4;
+      for (const c of Z.cars) {
+        if (!still) c.x += c.v * dt;
+        if (c.x > W + 5) c.x -= span; if (c.x < x0 - 5) c.x += span;
+        const x = Math.round(c.x), y = Z.roadY - 1;
+        ctx.fillStyle = css(tone(c.c)); ctx.fillRect(x, y, 4, 2);
+        ctx.fillStyle = css(tone('#20253a')); ctx.fillRect(x + 1, y - 1, 2, 1);
+        if (night) { ctx.fillStyle = '#ffe9a8'; ctx.fillRect(c.v > 0 ? x + 4 : x - 1, y + 1, 1, 1); ctx.fillStyle = '#ff5252'; ctx.fillRect(c.v > 0 ? x - 1 : x + 4, y + 1, 1, 1); }
+      }
+    }
+    function dWaves(t, dt) {
+      if (!Z.waves) return;
+      for (const w of Z.waves) {
+        if (!still) w.x += w.v * dt;
+        if (w.x > W) w.x -= W + 6;
+        const a = 0.22 + 0.22 * Math.sin(t * 2 + w.y);
+        ctx.fillStyle = `rgba(235,245,255,${a.toFixed(3)})`; ctx.fillRect(Math.round(w.x), w.y, w.len, 1);
+      }
+      if (Z.foam) {
+        const off = still ? 0 : Math.round(Math.sin(t * 1.4)), sh = Math.floor(t * 3);
+        ctx.fillStyle = 'rgba(240,248,255,.75)';
+        for (let x = 0; x < W; x++) if ((x + sh) % 7 < 5) ctx.fillRect(x, Z.near[x] - 1 + off, 1, 1);
+      }
+    }
+    function dPalms(t) {
+      if (!Z.palms) return;
+      const cache = {};
+      const plot = (x, y, c) => { const k = c.join(); ctx.fillStyle = cache[k] || (cache[k] = css(c)); ctx.fillRect(x, y, 1, 1); };
+      for (const pm of Z.palms) fronds(plot, pm, still ? 0 : Math.sin(t * 1.3 + pm.ph) * 1.2);
+    }
+    function dBoats(t, dt) {
+      if (!Z.boats || pal.night > 0.6) return;
+      for (const b of Z.boats) {
+        if (!still) b.x += b.v * dt;
+        if (b.x > W + 8) b.x = -8;
+        const x = Math.round(b.x), y = b.y;
+        ctx.fillStyle = css(tone('#e9e4dc')); ctx.fillRect(x, y - 4, 1, 4); ctx.fillRect(x + 1, y - 3, 1, 3); ctx.fillRect(x + 2, y - 2, 1, 2);
+        ctx.fillStyle = css(tone('#7a2a2a')); ctx.fillRect(x - 2, y, 6, 1); ctx.fillRect(x - 1, y + 1, 4, 1);
+      }
+    }
+    function dTurbines(t) {
+      if (!Z.turbines) return;
+      for (const tb of Z.turbines) {
+        ctx.fillStyle = css(tb.c);
+        const a0 = tb.ph + (still ? 0 : t * tb.sp);
+        for (let b = 0; b < 3; b++) { const a = a0 + b * 2.0944; for (let i = 1; i <= tb.len; i++) ctx.fillRect(Math.round(tb.x + Math.cos(a) * i), Math.round(tb.y + Math.sin(a) * i), 1, 1); }
+        ctx.fillRect(tb.x - 1, tb.y - 1, 2, 2);
+      }
+    }
+    function dWalker(t) {
+      if (!walking || !Z.near) return;
+      const x = Math.round(walkX), gy = Z.near[clamp(x + 2, 0, W - 1)] - 1, f = Math.floor(t * 6) & 1;
+      ctx.fillStyle = '#2a2140';
+      if (f) { ctx.fillRect(x + 1, gy - 1, 1, 2); ctx.fillRect(x + 3, gy - 1, 1, 1); } else { ctx.fillRect(x + 1, gy - 1, 1, 1); ctx.fillRect(x + 3, gy - 1, 1, 2); }
+      ctx.fillStyle = '#5b6cff'; ctx.fillRect(x, gy - 5, 5, 4); ctx.fillRect(x + 1, gy - 6, 3, 1);
+      ctx.fillStyle = '#f2c79b'; ctx.fillRect(x + 1, gy - 8, 3, 2);
+      ctx.fillStyle = '#b48cff'; ctx.fillRect(x, gy - 9, 5, 1); ctx.fillRect(x + 1, gy - 10, 3, 1); ctx.fillRect(x + 2, gy - 12, 1, 2);
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(x + 5, gy - 7, 1, 3); ctx.fillRect(x + 6, gy - 9, 1, 2);
+      if (!still && (Math.floor(t * 4) & 3) === 0) { ctx.fillStyle = 'rgba(255,209,102,.7)'; ctx.fillRect(x - 2, gy - 4, 1, 1); }
+    }
+
+    /* ---- weather, sky critters, particles ---- */
+    function prepare(wk) {
+      const r = rng(7), span = G - TOP;
+      stars = Array.from({ length: Math.round(W * span / 240) }, () => ({ x: Math.floor(r() * W), y: TOP + Math.floor(r() * span * 0.85), p: r() * 6.28, s: 0.6 + r() * 1.8, big: r() < 0.12 }));
+      const n = wk === 'rain' ? Math.round(W / 30) : biome === 'desert' ? 2 : biome === 'coast' ? 3 : Math.max(3, Math.round(W / 70));
+      clouds = Array.from({ length: n }, () => makeCloud(r, r() * W));
+      birds = [];
+      drops = wk ? Array.from({ length: Math.round(W * H / (wk === 'snow' ? 150 : 110)) }, () => ({ x: Math.random() * W, y: Math.random() * H, v: wk === 'snow' ? 5 + Math.random() * 7 : 70 + Math.random() * 40, ph: Math.random() * 6.28, big: Math.random() < 0.25 })) : [];
+    }
+    function makeCloud(r, x) {
+      const w = 14 + Math.floor(r() * 28), h = 4 + Math.floor(r() * 4), rects = [[0, h - 2, w, 2]];
+      for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) { const bw = 6 + Math.floor(r() * (w / 2)), bx = Math.floor(r() * (w - bw)), bh = 2 + Math.floor(r() * (h - 1)); rects.push([bx, h - 2 - bh, bw, bh], [bx + 1, h - 3 - bh, Math.max(2, bw - 2), 1]); }
+      return { x, y: TOP + 3 + Math.floor(r() * (G - TOP) * 0.42), w, h, rects, v: 1.2 + r() * 2.6 };
+    }
+    function spawnFlock() {
+      const dir = Math.random() < 0.5 ? 1 : -1, n = 2 + Math.floor(Math.random() * 3), y0 = TOP + 4 + Math.random() * (G - TOP) * 0.4, v = 13 + Math.random() * 5;
+      for (let i = 0; i < n; i++) birds.push({ x: dir > 0 ? -6 - i * 7 : W + 6 + i * 7, y: y0 + (i % 2) * 3 + i, vx: dir * v, ph: Math.random() * 6 });
+    }
+    function step(dt, t) {
+      for (const c of clouds) { c.x += c.v * dt; if (c.x > W + 4) Object.assign(c, makeCloud(Math.random, -46 - Math.random() * 30)); }
+      nextBirds -= dt;
+      if (nextBirds <= 0) { if (pal.day > 0.5 && Z.weather !== 'rain') spawnFlock(); nextBirds = 18 + Math.random() * 24; }
+      for (const b of birds) b.x += b.vx * dt;
+      birds = birds.filter(b => b.x > -60 && b.x < W + 60);
+      for (const d of drops) {
+        d.y += d.v * dt;
+        if (Z.weather === 'snow') d.x += Math.sin(t * 0.8 + d.ph) * 0.15; else d.x -= d.v * dt * 0.25;
+        if (d.y > H) { d.y = -3; d.x = Math.random() * (W + 20); }
+        if (d.x < -4) d.x += W + 8;
+      }
+      if (walking) { walkX += 7 * dt; if (walkX > W + 12) walkX = -12; }
+      for (const q of parts) { q.vy += 55 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; }
+      parts = parts.filter(q => q.life > 0);
+    }
+    function draw(now) {
+      if (!W || !pal) return;
+      const t = now / 1000;
+      ctx.drawImage(bgc, 0, 0);
+      if (pal.night > 0.05 && Z.weather !== 'rain') for (const s of stars) {
+        if (s.y >= Z.skyTop[s.x] - 1) continue;
+        const tw = still ? 0.8 : 0.55 + 0.45 * Math.sin(t * s.s + s.p), a = pal.night * tw;
+        ctx.fillStyle = `rgba(235,240,255,${a.toFixed(3)})`; ctx.fillRect(s.x, s.y, 1, 1);
+        if (s.big && tw > 0.75) { ctx.fillStyle = `rgba(235,240,255,${(a * 0.4).toFixed(3)})`; ctx.fillRect(s.x - 1, s.y, 3, 1); ctx.fillRect(s.x, s.y - 1, 1, 3); }
+      }
+      const grey = Z.weather === 'rain' ? 0.45 : 0;
+      const hi = css(mix(mix([255, 255, 255], [150, 158, 176], grey), NIGHT, pal.night * 0.55), 0.5 + 0.42 * pal.day), lo = css(mix(mix([212, 224, 242], [120, 128, 148], grey), NIGHT, pal.night * 0.6), 0.45 + 0.4 * pal.day);
+      for (const c of clouds) { const x0 = Math.round(c.x); ctx.fillStyle = hi; for (const [dx, dy, w, h] of c.rects) ctx.fillRect(x0 + dx, c.y + dy, w, h); ctx.fillStyle = lo; ctx.fillRect(x0 + 1, c.y + c.h - 1, c.w - 2, 1); }
+      ctx.fillStyle = css(mix(pal.top, [12, 14, 28], 0.75), 0.85);
+      for (const b of birds) {
+        const x = Math.round(b.x), y = Math.round(b.y), up = (Math.floor(t * 4 + b.ph) & 1) === 0;
+        if (up) { ctx.fillRect(x, y, 1, 1); ctx.fillRect(x + 4, y, 1, 1); ctx.fillRect(x + 1, y + 1, 1, 1); ctx.fillRect(x + 3, y + 1, 1, 1); } else { ctx.fillRect(x, y + 1, 2, 1); ctx.fillRect(x + 3, y + 1, 2, 1); }
+        ctx.fillRect(x + 2, y + 2, 1, 1);
+      }
+      DEF[biome].anim(t, Math.min(0.1, Math.max(0, (now - (draw.prev || now)) / 1000)));
+      draw.prev = now;
+      dWalker(t);
+      if (Z.weather === 'snow') { ctx.fillStyle = 'rgba(255,255,255,.85)'; for (const d of drops) ctx.fillRect(Math.round(d.x), Math.round(d.y), d.big ? 2 : 1, d.big ? 2 : 1); }
+      else if (Z.weather === 'rain') { ctx.fillStyle = 'rgba(176,196,255,.45)'; for (const d of drops) { const x = Math.round(d.x), y = Math.round(d.y); ctx.fillRect(x, y, 1, 1); ctx.fillRect(x - 1, y + 1, 1, 1); ctx.fillRect(x - 1, y + 2, 1, 1); } }
+      for (const q of parts) { ctx.globalAlpha = clamp(q.life / q.max, 0, 1); ctx.fillStyle = q.c; const s = q.life > q.max * 0.6 ? 2 : 1; ctx.fillRect(Math.round(q.x), Math.round(q.y), s, s); }
+      ctx.globalAlpha = 1;
+      if (trans) {
+        const k = (now - trans.start) / 450;
+        if (k >= 1 || trans.w !== W || trans.h !== H) trans = null;
+        else {
+          const cur = ctx.getImageData(0, 0, W, H), a = cur.data, o = trans.img.data;
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (BAYER[((y >> 1) & 3) * 4 + ((x >> 1) & 3)] >= k) { const i = (y * W + x) * 4; a[i] = o[i]; a[i + 1] = o[i + 1]; a[i + 2] = o[i + 2]; }
+          ctx.putImageData(cur, 0, 0);
+        }
+      }
+    }
+    function build() {
+      const wk = weatherKind(biome);
+      pal = palette();
+      if (wk === 'rain') { pal.top = mix(pal.top, [86, 96, 118], 0.5); pal.hor = mix(pal.hor, [118, 126, 140], 0.55); }
+      else if (wk === 'snow') { pal.top = mix(pal.top, [120, 130, 160], 0.18); pal.hor = mix(pal.hor, [190, 198, 215], 0.22); }
+      builtMin = Math.floor(Date.now() / 60000);
+      const p = painter(W, H, G, TOP, seedOf(biome));
+      paintSky(p);
+      Z = { weather: wk };
+      if (wk !== 'rain') { const o = orbPos(p); paintOrb(p, o); Z.orb = o; }
+      p.mark = true;
+      DEF[biome].paint(p, Z, wk === 'snow');
+      Z.skyTop = new Int16Array(W);
+      for (let x = 0; x < W; x++) { let y = 0; while (y < H && !p.solid[y * W + x]) y++; Z.skyTop[x] = y; }
+      bctx.putImageData(p.img, 0, 0);
+      return wk;
+    }
+    function layout() {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      if (!vw || !vh) return;
+      P = vw < 640 ? 3 : 4;
+      W = Math.ceil(vw / P); H = Math.ceil(vh / P);
+      cvs.width = bgc.width = W; cvs.height = bgc.height = H;
+      cvs.style.width = W * P + 'px'; cvs.style.height = H * P + 'px';
+      const hud = document.querySelector('.hud');
+      TOP = Math.round((hud ? hud.getBoundingClientRect().height : 60) / P);
+      const st = document.querySelector('.screen:not([hidden]) .stage');
+      const gpx = st && !document.body.classList.contains('sprinting') ? st.getBoundingClientRect().bottom + window.scrollY : vh * 0.5;
+      G = clamp(Math.round(gpx / P), TOP + 30, H - 6);
+      prepare(build());
+      draw(performance.now());
+    }
+    function show(b) {
+      if (!DEF[b]) b = 'home';
+      if (b !== biome && !still && W) trans = { img: ctx.getImageData(0, 0, W, H), start: performance.now(), w: W, h: H };
+      biome = b;
+      layout();
+    }
+    function loop(now) {
+      requestAnimationFrame(loop);
+      if (now - last < 48) return;
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (Math.floor(Date.now() / 60000) !== builtMin) build();
+      step(dt, now / 1000);
+      draw(now);
+    }
+    function firework() {
+      const x = W * (0.12 + Math.random() * 0.76), y = TOP + 6 + Math.random() * (G - TOP) * 0.45;
+      const cols = ['#ffd166', '#ff719e', '#62e3a4', '#b48cff', '#66adff', '#ffffff'], c = cols[Math.floor(Math.random() * cols.length)];
+      for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2, v = 22 + Math.random() * 14; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 8, life: 1 + Math.random() * 0.5, max: 1.5, c: i % 4 ? c : '#ffffff' }); }
+    }
+    function burst(n = 4) {
+      if (still || !W) return;
+      for (let k = 0; k < n; k++) setTimeout(firework, k * 260);
+      if (parts.length > 500) parts.splice(0, parts.length - 500);
+    }
+    function walk(on) { walking = on; if (on) walkX = -12; if (still) draw(performance.now()); }
+    function thumb(c, b) {
+      if (!DEF[b]) b = 'home';
+      const saved = pal;
+      pal = palette();
+      const w = c.width, h = c.height, p = painter(w, h, Math.round(h * 0.8), 0, seedOf(b)), cold = weatherKind(b) === 'snow';
+      paintSky(p);
+      const o = orbPos(p); paintOrb(p, o);
+      const z = { orb: o };
+      p.mark = true;
+      DEF[b].paint(p, z, cold);
+      if (z.palms) for (const pm of z.palms) fronds((x, y, col) => p.px(x, y, col), pm, 0);
+      if (z.turbines) for (const tb of z.turbines) for (let k = 0; k < 3; k++) { const a = tb.ph + k * 2.0944; for (let i = 1; i <= tb.len; i++) p.px(Math.round(tb.x + Math.cos(a) * i), Math.round(tb.y + Math.sin(a) * i), tb.c); }
+      if (z.flags) for (const f of z.flags) { p.rect(f.x, f.y - 4, 1, 4, tone('#3a3350')); p.rect(f.x + 1, f.y - 4, 3, 2, tone('#ff719e')); }
+      if (z.lights && pal.night > 0.3) for (const L of z.lights) if (L.r <= L.p) p.rect(L.x, L.y, L.w, L.h, [255, 212, 128], Math.min(1, pal.night));
+      if (cold) { const rr = rng(5); for (let i = 0; i < w * h / 60; i++) p.px(Math.floor(rr() * w), Math.floor(rr() * h), [255, 255, 255], 0.8); }
+      c.getContext('2d').putImageData(p.img, 0, 0);
+      pal = saved;
+    }
+    function init() {
+      let rt = 0;
+      window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 150); });
+      layout();
+      if (still) setInterval(() => { build(); draw(performance.now()); }, 60000);
+      else { last = performance.now(); requestAnimationFrame(loop); }
+    }
+    return { init, layout, show, burst, walk, thumb, biomes: KEYS };
+  })();
+
+  /* ================= saving ================= */
+  const Save = { mode: 'loading', refs: null, pend: {}, error: null, slow: false, confirmed: false };
+  const isPending = key => !!Save.pend[key];
+  function errText(e) {
+    const c = e && e.code;
+    if (c === 'quota_exceeded') return ['Storage is full', 'Full'];
+    if (c === 'resource_exhausted') return ['Saving too fast, slow down', 'Busy'];
+    if (c === 'invalid_argument') return ["This view can't save changes", 'Read-only'];
+    if (c === 'revoked' || c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return ['Saving is off in this view', 'Off'];
+    if (c === 'local') return ['This browser blocked saving', 'Blocked'];
+    return ["Couldn't save. Your next change retries", 'Error'];
+  }
+  function schedule(key, fn, delay = 650) {
+    const p = Save.pend[key] || (Save.pend[key] = { timer: null, busy: false, again: false, fn: null });
+    p.fn = fn;
+    clearTimeout(p.timer);
+    p.timer = setTimeout(() => { p.timer = null; flush(key); }, delay);
+    paintStatus();
+  }
+  async function flush(key) {
+    const p = Save.pend[key];
+    if (!p) return;
+    if (p.busy) { p.again = true; return; }
+    p.busy = true;
+    paintStatus();
+    try { await p.fn(); Save.error = null; }
+    catch (e) {
+      if (e && (e.code === 'unavailable' || e.code === 'resource_exhausted')) {
+        await sleep(900 + Math.random() * 900);
+        try { await p.fn(); Save.error = null; } catch (e2) { Save.error = errText(e2); }
+      } else Save.error = errText(e);
+    }
+    p.busy = false;
+    if (p.again) { p.again = false; flush(key); return; }
+    if (!p.timer) delete Save.pend[key];
+    paintStatus();
+  }
+  function flushAll() { for (const k of Object.keys(Save.pend)) { const p = Save.pend[k]; if (p.timer) { clearTimeout(p.timer); p.timer = null; flush(k); } } }
+  function persistLocal() {
+    schedule('local', async () => {
+      try { localStorage.setItem(LS_KEY, JSON.stringify({ schools: S.schools, essays: S.essays, days: S.days })); }
+      catch (_) { throw { code: 'local' }; }
+    }, 300);
+  }
+  function persistSchools() {
+    if (Save.mode === 'local') return persistLocal();
+    if (Save.mode === 'cloud') schedule('schools', () => Save.refs.quest.set({ schools: clone(S.schools), v: 1, updatedAt: Date.now() }));
+  }
+  function persistEssay(id, delay = 700) {
+    if (Save.mode === 'local') return persistLocal();
+    if (Save.mode === 'cloud') schedule('essay:' + id, () => S.essays[id] ? Save.refs.essays.doc(id).set({ ...clone(S.essays[id]), updatedAt: Date.now() }) : Save.refs.essays.doc(id).delete(), delay);
+  }
+  function persistDay(k) {
+    if (Save.mode === 'local') return persistLocal();
+    if (Save.mode === 'cloud') schedule('day:' + k, () => Save.refs.days.doc(k).set({ ...clone(S.days[k]), updatedAt: Date.now() }));
+  }
+  function unlock() { const m = $('#screens'); m.inert = false; m.removeAttribute('aria-busy'); }
+  function startLocal() {
+    Save.mode = 'local';
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        const o = JSON.parse(raw);
+        S.schools = normSchools(o.schools);
+        S.essays = {};
+        for (const [id, e] of Object.entries(o.essays || {})) { const n = normEssay(id, e); if (n.id) S.essays[n.id] = n; }
+        S.days = {};
+        for (const [k, d] of Object.entries(o.days || {})) if (validDate(k)) S.days[k] = normDay(d);
+      }
+    } catch (_) { /* storage blocked: start fresh */ }
+    S.loaded = true; Save.confirmed = true;
+    unlock();
+    route();
+  }
+  const seen = { quest: false, essays: false, days: false };
+  const sure = { quest: false, essays: false, days: false };
+  const resubbed = {};
+  function onData(name, meta, apply) {
+    let changed = false;
+    try { changed = apply(); } catch (err) { console.error(err); }
+    seen[name] = true;
+    if (!meta || !meta.fromCache) sure[name] = true;
+    let first = false;
+    if (!S.loaded && seen.quest && seen.essays && seen.days) { S.loaded = true; first = true; unlock(); }
+    if (!Save.confirmed && sure.quest && sure.essays && sure.days) { Save.confirmed = true; Save.slow = false; }
+    if (first) route();
+    else if (S.loaded && changed) { renderAll(); if (S.drawer) renderDrawer(false); }
+    else paintStatus();
+  }
+  function subscribe(name) {
+    const R = Save.refs;
+    const onErr = e => { Save.error = errText(e); paintStatus(); if (e && e.code === 'unavailable' && !resubbed[name]) { resubbed[name] = true; setTimeout(() => subscribe(name), 4000); } };
+    if (name === 'quest') {
+      R.quest.onSnapshot(snap => onData('quest', snap.metadata, () => {
+        if (isPending('schools')) return false;
+        const next = snap.exists ? normSchools((snap.data() || {}).schools) : [];
+        if (canon(next) === canon(S.schools)) return false;
+        S.schools = next; return true;
+      }), onErr);
+    } else if (name === 'essays') {
+      R.essays.onSnapshot(qs => onData('essays', qs.metadata, () => {
+        const next = {};
+        for (const d of qs.docs) if (d.exists) { const n = normEssay(d.id, d.data()); if (n.id) next[n.id] = n; }
+        for (const k of Object.keys(Save.pend)) if (k.startsWith('essay:')) { const id = k.slice(6); if (S.essays[id]) next[id] = S.essays[id]; else delete next[id]; }
+        if (canon(next) === canon(S.essays)) return false;
+        S.essays = next; return true;
+      }), onErr);
+    } else {
+      R.days.onSnapshot(qs => onData('days', qs.metadata, () => {
+        const next = {};
+        for (const d of qs.docs) if (d.exists && validDate(d.id)) next[d.id] = normDay(d.data());
+        for (const k of Object.keys(S.days)) if (isPending('day:' + k)) next[k] = S.days[k];
+        if (canon(next) === canon(S.days)) return false;
+        S.days = next; return true;
+      }), onErr);
+    }
+  }
+  async function initStore() {
+    const c = window.claude;
+    let db = null, user = null, id = null;
+    if (c && typeof c.use === 'function') { try { [db, user] = await Promise.all([c.use('db'), c.use('user')]); } catch (_) { db = null; } }
+    if (db && user) { try { id = await user.id(); } catch (_) { id = null; } }
+    if (!db || !id) return startLocal();
+    try {
+      const quest = db.doc('data/users/' + id + '/quest');
+      Save.refs = { quest, essays: quest.collection('essays'), days: quest.collection('days') };
+    } catch (_) { return startLocal(); }
+    Save.mode = 'cloud';
+    paintStatus();
+    setTimeout(() => { if (!Save.confirmed) { Save.slow = true; unlock(); paintStatus(); } }, 10000);
+    subscribe('quest'); subscribe('essays'); subscribe('days');
+  }
+  function paintStatus() {
+    const el = $('#save-chip');
+    let long, short, st;
+    if (Save.error) { [long, short] = Save.error; st = 'err'; }
+    else if (Save.mode === 'loading' || (Save.mode === 'cloud' && !S.loaded)) {
+      if (Save.slow) { long = "Can't reach your save yet"; short = 'Offline'; st = 'warn'; } else { long = 'Loading your save'; short = 'Loading'; st = 'busy'; }
+    }
+    else if (Object.keys(Save.pend).length) { long = 'Saving'; short = 'Saving'; st = 'busy'; }
+    else if (Save.mode === 'local') {
+      if (STANDALONE) { long = 'Saved on this device'; short = 'Saved'; st = 'ok'; }
+      else { long = 'Saved on this device only'; short = 'Local'; st = 'local'; }
+    }
+    else if (Save.slow) { long = 'May be out of date'; short = 'Stale'; st = 'warn'; }
+    else { long = 'Saved'; short = 'Saved'; st = 'ok'; }
+    el.dataset.state = st;
+    el.title = long;
+    el.innerHTML = `<span class="long">${esc(long)}</span><span class="short">${esc(short)}</span>`;
+  }
+
+  /* ================= rendering ================= */
+  function keepFocus(fn) {
+    const a = document.activeElement, id = a && a !== document.body ? a.id : '';
+    let s = null, e = null;
+    try { s = a.selectionStart; e = a.selectionEnd; } catch (_) {}
+    fn();
+    if (!id) return;
+    const n = document.getElementById(id);
+    if (n && n !== a) { n.focus({ preventScroll: true }); try { if (s != null) n.setSelectionRange(s, e); } catch (_) {} }
+  }
+  function renderAll() {
+    keepFocus(() => {
+      paintHud();
+      if (S.tab === 'map') renderMap();
+      else if (S.tab === 'realm') renderRealm();
+      else if (S.tab === 'board') renderBoard();
+      else renderStats();
+    });
+    paintStatus();
+  }
+  function paintHud() {
+    const xp = totalXP(), L = levelOf(xp), base = levelBase(L), need = 150 * L;
+    $('#lv-num').textContent = L;
+    $('#lv-title').textContent = titleOf(L);
+    $('#xp-text').textContent = `${fmtInt(xp - base)} / ${fmtInt(need)}`;
+    $('#xp-text').title = `${fmtInt(xp)} XP total`;
+    paintBlocks($('#xpbar'), (xp - base) / need * 10);
+  }
+  const stepId = (prefix, e, i) => `${prefix}-${e.id}-${i}`;
+  function trackHTML(e, prefix, big) {
+    return `<div class="track${big ? ' big' : ''}" role="radiogroup" aria-label="Stage">${STAGES.map((st, i) => `<button type="button" role="radio" id="${stepId(prefix, e, i)}" class="step s${i}${i <= e.stage ? ' on' : ''}${i === e.stage ? ' cur' : ''}" data-act="stage" data-id="${e.id}" data-s="${i}" aria-checked="${i === e.stage}" aria-label="${st.name}"><span class="ico">${ICON.stages[i]}</span><span class="lbl">${st.short}</span></button>`).join('')}</div>`;
+  }
+  function stageChip(e) { return `<span class="chip stg s${e.stage}">${STAGES[e.stage].name}</span>`; }
+
+  /* ---------- world map ---------- */
+  function renderMap() {
+    const es = allEssays(), total = sum(es.map(e => e.limit)), doneEs = es.filter(e => e.stage === 4), words = sum(doneEs.map(e => e.limit));
+    $('#map-sub').textContent = S.schools.length ? `${S.schools.length} realm${S.schools.length === 1 ? '' : 's'} · ${es.length} quest${es.length === 1 ? '' : 's'}` : 'No realms yet';
+    renderNext();
+    const boss = firstBoss();
+    const tiles = [
+      ['Words conquered', fmtInt(words), `of ${fmtInt(total)} · ${total ? Math.round(100 * words / total) : 0}%`, 'var(--mint)'],
+      ['Quests done', String(doneEs.length), `of ${es.length}`, 'var(--gold)'],
+      ['Next boss', boss ? (boss.d === 0 ? 'Today' : `${boss.d} day${boss.d === 1 ? '' : 's'}`) : '–', boss ? `${fmtDate(boss.date)} · ${boss.names}` : 'No upcoming deadlines', boss && boss.d <= 7 ? 'var(--danger)' : 'var(--pink)'],
+    ];
+    $('#map-tiles').innerHTML = tiles.map(([l, v, s, c]) => `<div class="card tile" data-c="${c}"><span class="label">${l}</span><span class="val">${esc(v)}</span><span class="sub">${esc(s)}</span></div>`).join('');
+    setColors($('#map-tiles'));
+    const grid = $('#realm-grid');
+    grid.innerHTML = S.schools.length ? S.schools.map(realmCard).join('') : `<p class="card panel note">${S.loaded ? 'No realms yet. Add your first college below and it shows up here with its own landscape.' : 'Loading your realms…'}</p>`;
+    setColors(grid); applyF(grid);
+    $$('canvas.thumb', grid).forEach(c => Scene.thumb(c, c.dataset.biome));
+    $('#unlock').hidden = !(STANDALONE && S.loaded && !S.schools.length);
+    if (S.loaded && !S.schools.length && !STANDALONE) $('#add-realm').open = true;
+  }
+  function realmCard(sc) {
+    const st = realmStats(sc), due = dueInfo(sc);
+    return `<button type="button" class="card realm" id="rc-${sc.id}" data-act="realm" data-id="${sc.id}" data-c="${colorOf(sc)}" aria-label="${esc(sc.name)}: ${st.done} of ${st.es.length} quests done, ${esc(due.long)}">
+      <canvas class="thumb" width="120" height="52" data-biome="${sc.biome}"></canvas>
+      <span class="realm-body">
+        <span class="realm-top"><span class="realm-name">${esc(sc.name)}</span><span class="due ${due.cls}">${due.text}</span></span>
+        <span class="dots">${st.es.map(e => `<i class="s${e.stage}"></i>`).join('')}</span>
+        <span class="meter thin">${blocks(st.pct * 10)}</span>
+        <span class="realm-foot">${st.done} of ${st.es.length} done · ${fmtInt(st.words)} / ${fmtInt(st.total)} words</span>
+      </span>
+    </button>`;
+  }
+  function renderNext() {
+    const card = $('#next-card'), e = nextQuest();
+    if (!e) {
+      card.style.setProperty('--c', 'var(--mint)');
+      $('#next-why').textContent = S.schools.length ? 'Nothing left to write' : '';
+      $('#next-meta').innerHTML = '';
+      $('#next-prompt').textContent = !S.loaded ? 'Loading your quests…' : S.schools.length ? 'Every quest is done. Mark each realm as submitted when you hit send.' : 'Add a realm and its essay prompts, and your next quest shows up here.';
+      $('#next-actions').hidden = true;
+      return;
+    }
+    const sc = school(e.school);
+    card.style.setProperty('--c', colorOf(sc));
+    $('#next-why').textContent = whyText(e);
+    $('#next-meta').innerHTML = `<span class="tag">${esc(sc.name)}</span><span class="chip">${e.limit} words</span>${stageChip(e)}${e.feedback !== 'none' ? `<span class="chip">${FEEDBACK.find(f => f.key === e.feedback).short}</span>` : ''}`;
+    $('#next-prompt').textContent = e.prompt;
+    $('#next-actions').hidden = false;
+  }
+
+  /* ---------- realm ---------- */
+  function renderRealm() {
+    const sc = school(S.realm);
+    if (!sc) return;
+    const st = realmStats(sc), due = dueInfo(sc), col = colorOf(sc);
+    $('#screen-realm').style.setProperty('--c', col);
+    $('#realm-title').textContent = sc.name;
+    $('#realm-sub').textContent = `${BIOMES[sc.biome].label} · ${sc.deadline ? 'due ' + fmtDate(sc.deadline) : 'no deadline set'}`;
+    const cd = $('#realm-count');
+    cd.classList.toggle('urgent', due.cls === 'urgent');
+    if (sc.submitted) { $('#realm-days').innerHTML = ICON.check; $('#realm-days-label').textContent = 'submitted'; }
+    else if (due.d == null) { $('#realm-days').textContent = '–'; $('#realm-days-label').textContent = 'no date'; }
+    else if (due.d < 0) { $('#realm-days').textContent = '0'; $('#realm-days-label').textContent = 'passed'; }
+    else { $('#realm-days').textContent = due.d; $('#realm-days-label').textContent = due.d === 1 ? 'day left' : 'days left'; }
+    $('#realm-cleared').hidden = !(st.es.length && st.done === st.es.length);
+    $('#rb-pct').textContent = Math.round(st.pct * 100) + '%';
+    $('#rb-done').textContent = `${st.done} of ${st.es.length} quests done`;
+    $('#rb-words').textContent = `${fmtInt(st.words)} / ${fmtInt(st.total)} words`;
+    paintBlocks($('#rb-meter'), st.pct * 10);
+    const dl = $('#rb-deadline');
+    if (document.activeElement !== dl) dl.value = sc.deadline;
+    const sb = $('#rb-submitted');
+    sb.setAttribute('aria-pressed', String(sc.submitted));
+    sb.classList.toggle('on', sc.submitted);
+    sb.innerHTML = sc.submitted ? `${ICON.check}Submitted` : 'Mark submitted';
+    const list = $('#quest-list');
+    const es = st.es;
+    list.innerHTML = es.length ? es.map((e, i) => `<article class="card quest s${e.stage}" data-id="${e.id}">
+        <div class="quest-head"><span class="qnum">Q${i + 1}</span><span class="chip">${e.limit} words</span>${e.draft ? `<span class="chip">${wordCount(e.draft)} drafted</span>` : ''}${e.ideas.length ? `<span class="chip">${e.ideas.length} idea${e.ideas.length === 1 ? '' : 's'}</span>` : ''}<button type="button" class="fb fb-${e.feedback}" id="fb-${e.id}" data-act="fb" data-id="${e.id}" aria-label="Feedback: ${FEEDBACK.find(f => f.key === e.feedback).short}. Tap to change.">${ICON.scroll}<span>${FEEDBACK.find(f => f.key === e.feedback).short}</span></button></div>
+        <p class="prompt">${esc(e.prompt)}</p>
+        ${trackHTML(e, 'st', false)}
+        <div class="quest-actions"><button type="button" class="btn" id="op-${e.id}" data-act="open" data-id="${e.id}">Open quest</button><button type="button" class="btn" data-act="sprint" data-id="${e.id}">${ICON.clock}Sprint</button>${isUrl(e.doc) ? `<a class="btn" href="${esc(e.doc.trim())}" target="_blank" rel="noopener">Doc${ICON.out}</a>` : ''}</div>
+      </article>`).join('') : `<p class="card panel note">No quests in this realm yet. Paste a prompt below to add one.</p>`;
+    const nm = $('#rs-name');
+    if (document.activeElement !== nm) nm.value = sc.name;
+    const bs = $('#rs-biome');
+    if (document.activeElement !== bs) bs.value = sc.biome;
+  }
+
+  /* ---------- board ---------- */
+  function renderBoard() {
+    const chips = [`<button type="button" class="fchip" data-act="filter" data-f="all" aria-pressed="${S.filter === 'all'}" data-c="var(--gold)">All realms</button>`]
+      .concat(S.schools.map(sc => `<button type="button" class="fchip" data-act="filter" data-f="${sc.id}" aria-pressed="${S.filter === sc.id}" data-c="${colorOf(sc)}">${esc(sc.name)}</button>`));
+    $('#board-filters').innerHTML = chips.join('');
+    setColors($('#board-filters'));
+    if (S.filter !== 'all' && !school(S.filter)) S.filter = 'all';
+    const es = allEssays().filter(e => S.filter === 'all' || e.school === S.filter);
+    $('#board').innerHTML = STAGES.map((st, s) => {
+      const items = es.filter(e => e.stage === s);
+      return `<section class="card bcol s${s}" data-s="${s}" aria-label="${st.name}">
+        <div class="bcol-head"><h2 class="h">${ICON.stages[s]}${st.short}</h2><span class="bcol-count">${items.length}</span></div>
+        ${items.length ? items.map(e => { const sc = school(e.school); return `<article class="mini" draggable="true" data-id="${e.id}" data-c="${colorOf(sc)}">
+          <div class="mini-top"><span class="tag" data-c="${colorOf(sc)}">${esc(sc.name)}</span><span class="mini-lim">${e.limit}w</span></div>
+          <p>${esc(e.prompt)}</p>
+          <div class="mini-actions"><button type="button" id="mv-${e.id}-l" data-act="mv" data-id="${e.id}" data-d="-1" aria-label="Move back a stage"${s === 0 ? ' disabled' : ''}>${ICON.left}</button><button type="button" data-act="open" data-id="${e.id}">Open</button><button type="button" id="mv-${e.id}-r" data-act="mv" data-id="${e.id}" data-d="1" aria-label="Move forward a stage"${s === 4 ? ' disabled' : ''}>${ICON.right}</button></div>
+        </article>`; }).join('') : `<p class="empty-col">Drop a quest here</p>`}
+      </section>`;
+    }).join('');
+    setColors($('#board'));
+  }
+
+  /* ---------- stats ---------- */
+  function renderStats() {
+    const es = allEssays(), xp = totalXP(), L = levelOf(xp), total = sum(es.map(e => e.limit));
+    const doneEs = es.filter(e => e.stage === 4), words = sum(doneEs.map(e => e.limit));
+    const week = Array.from({ length: 7 }, (_, i) => addDays(actKey(), -i)), weekMin = sum(week.map(k => (S.days[k] || {}).minutes || 0));
+    const sprints = sum(Object.values(S.days).map(d => d.sprints || 0)), str = streak();
+    $('#stats-sub').textContent = `Level ${L} · ${titleOf(L)}`;
+    const tiles = [
+      ['Level', String(L), `${titleOf(L)} · ${fmtInt(xp)} XP`, 'var(--mint)'],
+      ['Words conquered', fmtInt(words), `of ${fmtInt(total)}`, 'var(--gold)'],
+      ['Quests done', String(doneEs.length), `of ${es.length}`, 'var(--blue)'],
+      ['Sprint minutes', String(weekMin), `this week · ${sprints} sprint${sprints === 1 ? '' : 's'} total`, 'var(--violet)'],
+      ['Streak', String(str), `day${str === 1 ? '' : 's'} in a row`, 'var(--orange)'],
+      ['Realms cleared', String(S.schools.filter(realmCleared).length), `of ${S.schools.length}`, 'var(--pink)'],
+    ];
+    $('#stat-tiles').innerHTML = tiles.map(([l, v, s, c]) => `<div class="card tile" data-c="${c}"><span class="label">${l}</span><span class="val">${esc(v)}</span><span class="sub">${esc(s)}</span></div>`).join('');
+    setColors($('#stat-tiles'));
+    const sorted = es.slice().sort((a, b) => b.stage - a.stage);
+    $('#stage-strip').innerHTML = sorted.map(e => `<i class="s${e.stage}" title="${esc(school(e.school).name)} · ${STAGES[e.stage].name}"></i>`).join('');
+    $('#strip-count').textContent = `${es.length} quests`;
+    $('#stage-legend').innerHTML = STAGES.map((st, s) => `<span class="s${s}"><i></i>${st.name} ${es.filter(e => e.stage === s).length}</span>`).join('');
+    $('#realm-rows').innerHTML = S.schools.map(sc => { const st = realmStats(sc), due = dueInfo(sc); return `<button type="button" class="rrow" data-act="realm" data-id="${sc.id}" data-c="${colorOf(sc)}"><span class="rrow-name"><i></i>${esc(sc.name)}</span><span class="meter thin">${blocks(st.pct * 10)}</span><span class="rrow-pct">${Math.round(st.pct * 100)}%</span><span class="due ${due.cls}">${due.text}</span></button>`; }).join('') || `<p class="note">No realms yet.</p>`;
+    setColors($('#realm-rows')); applyF($('#realm-rows'));
+    const days = Array.from({ length: 14 }, (_, i) => addDays(actKey(), i - 13)), maxM = Math.max(25, ...days.map(k => (S.days[k] || {}).minutes || 0));
+    $('#sprint-bars').innerHTML = days.map(k => { const m = (S.days[k] || {}).minutes || 0; return `<div class="bar${k === actKey() ? ' today' : ''}" title="${fmtDate(k, { weekday: 'short', month: 'short', day: 'numeric' })}: ${m} min"><span class="bar-num">${m || ''}</span><span class="bar-col">${blocks(m / maxM * 10)}</span><span class="bar-day">${fmtDate(k, { weekday: 'narrow' })}</span></div>`; }).join('');
+    applyF($('#sprint-bars'));
+    const dated = S.schools.filter(sc => sc.deadline).sort((a, b) => (a.deadline < b.deadline ? -1 : 1));
+    const groups = [];
+    for (const sc of dated) { const g = groups.find(x => x.date === sc.deadline); if (g) g.list.push(sc); else groups.push({ date: sc.deadline, list: [sc] }); }
+    $('#deadline-list').innerHTML = groups.length ? groups.map(g => { const d = daysLeft(g.date), allSent = g.list.every(sc => sc.submitted); const due = allSent ? { cls: 'sent', text: 'Sent' } : d < 0 ? { cls: 'passed', text: 'Passed' } : d === 0 ? { cls: 'urgent', text: 'Today' } : { cls: d <= 7 ? 'urgent' : d <= 21 ? 'soon' : '', text: `${d}d` }; return `<div class="dl-row"><span class="dl-date">${fmtDate(g.date)}</span><span class="due ${due.cls}">${due.text}</span><span class="dl-names">${g.list.map(sc => `<span class="tag" data-c="${colorOf(sc)}">${esc(sc.name)}</span>`).join('')}</span></div>`; }).join('') : `<p class="note">No deadlines set yet.</p>`;
+    setColors($('#deadline-list'));
+  }
+
+  /* ---------- quest drawer ---------- */
+  function openDrawer(id, opener) {
+    if (!S.essays[id]) return;
+    S.drawer = id; S.opener = opener ? opener.id : null;
+    $('#drawer').hidden = false;
+    document.body.classList.add('noscroll');
+    renderDrawer(true);
+    $('.drawer').scrollTop = 0;
+    $('#dr-close').focus();
+  }
+  function closeDrawer(rerender = true) {
+    if (!S.drawer) return;
+    S.drawer = null;
+    $('#drawer').hidden = true;
+    document.body.classList.remove('noscroll');
+    $('details.edit').open = false;
+    if (rerender) renderAll();
+    const back = S.opener && document.getElementById(S.opener);
+    if (back) back.focus({ preventScroll: true });
+  }
+  function renderDrawer(full) {
+    const e = S.essays[S.drawer];
+    if (!e) return closeDrawer();
+    const sc = school(e.school);
+    $('.drawer').style.setProperty('--c', colorOf(sc));
+    $('#dr-tag').textContent = sc ? sc.name : '';
+    $('#dr-limit').textContent = `${e.limit} words`;
+    $('#dr-label').textContent = `Quest ${essaysOf(e.school).indexOf(e) + 1} · ${STAGES[e.stage].name}`;
+    $('#dr-prompt').textContent = e.prompt;
+    keepFocus(() => {
+      $('#dr-track').innerHTML = trackHTML(e, 'dst', true);
+      $('#dr-fb').innerHTML = FEEDBACK.map(f => `<button type="button" role="radio" id="dfb-${f.key}" data-act="fb-set" data-f="${f.key}" aria-checked="${e.feedback === f.key}">${f.short}</button>`).join('');
+    });
+    const sync = (sel, val) => { const el = $(sel); if (full || (document.activeElement !== el && el.value !== String(val))) el.value = val; };
+    sync('#dr-doc', e.doc); sync('#dr-draft', e.draft); sync('#dr-edit-prompt', e.prompt); sync('#dr-edit-limit', e.limit);
+    paintInk(); paintDocLink(); renderIdeas();
+  }
+  function paintInk() {
+    const e = S.essays[S.drawer];
+    if (!e) return;
+    const n = wordCount(e.draft), over = n > e.limit;
+    paintBlocks($('#dr-ink'), Math.min(n / e.limit, 1) * 10);
+    $('#dr-ink-wrap').classList.toggle('over', over);
+    $('#dr-count').textContent = `${n} / ${e.limit}`;
+    $('#dr-hint').textContent = !n ? 'No draft here yet. Paste one in to see how close you are to the limit.' : over ? `${n - e.limit} word${n - e.limit === 1 ? '' : 's'} over the limit. Time to cut.` : n === e.limit ? 'Exactly at the limit.' : `${e.limit - n} word${e.limit - n === 1 ? '' : 's'} of room left.`;
+  }
+  function paintDocLink() {
+    const e = S.essays[S.drawer], a = $('#dr-open-doc');
+    if (!e) return;
+    if (isUrl(e.doc)) { a.href = e.doc.trim(); a.removeAttribute('aria-disabled'); a.innerHTML = `Open${ICON.out}`; }
+    else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); a.textContent = 'Open'; }
+  }
+  function renderIdeas() {
+    const e = S.essays[S.drawer];
+    $('#dr-ideas').innerHTML = e.ideas.length ? e.ideas.map((t, i) => `<li><span>${esc(t)}</span><button type="button" class="x" data-act="idea-del" data-i="${i}" aria-label="Remove idea">${ICON.x}</button></li>`).join('') : `<li><span class="note">No ideas yet. Jot down stories, details or angles you might use.</span></li>`;
+  }
+
+  /* ---------- sprint ---------- */
+  const SP = { id: null, mins: 25, start: 0, acc: 0, running: false, timer: 0, done: false, minutes: 0 };
+  const spElapsed = () => SP.acc + (SP.running ? Date.now() - SP.start : 0);
+  function mmss(ms) { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${pad(s % 60)}`; }
+  function openSprint(id) {
+    const e = S.essays[id];
+    if (!e) return;
+    if (S.drawer) closeDrawer(false);
+    Object.assign(SP, { id, start: 0, acc: 0, running: false, done: false, minutes: 0 });
+    $('#sprint').hidden = false;
+    document.body.classList.add('sprinting');
+    window.scrollTo(0, 0);
+    Scene.show(school(e.school).biome);
+    renderSprint();
+    $('#sp-go').focus();
+  }
+  function renderSprint() {
+    const e = S.essays[SP.id];
+    if (!e) return closeSprint();
+    const sc = school(e.school), total = SP.mins * 60000, el = spElapsed();
+    $('.sprint').style.setProperty('--c', colorOf(sc));
+    $('#sp-tag').textContent = `${sc.name} · Q${essaysOf(e.school).indexOf(e) + 1} · ${e.limit} words`;
+    $('#sp-prompt').textContent = e.prompt;
+    $('#sp-time').textContent = mmss(Math.max(0, total - el));
+    paintBlocks($('#sp-meter'), Math.min(el / total, 1) * 10);
+    const started = SP.running || SP.acc > 0;
+    $('#sp-durs').hidden = started || SP.done;
+    $$('#sp-durs button').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.m === SP.mins)));
+    $('#sp-go').textContent = SP.running ? 'Pause' : SP.acc > 0 ? 'Resume' : 'Start';
+    $('#sp-finish').hidden = !started;
+    $('#sp-actions').hidden = SP.done;
+    $('#sp-main').hidden = SP.done;
+    $('#sp-meter').hidden = SP.done;
+    $('#sp-result').hidden = !SP.done;
+    $('#sp-tip').hidden = SP.done;
+    if (SP.done) {
+      $('#sp-xp').textContent = SP.minutes ? `+${SP.minutes * SPRINT_XP} XP` : '+0 XP';
+      $('#sp-result-text').textContent = SP.minutes ? `${SP.minutes} minute${SP.minutes === 1 ? '' : 's'} of writing. Did this quest move forward?` : 'That sprint ended before a full minute, so no XP this time.';
+      const adv = $('#sp-advance');
+      adv.hidden = !SP.minutes || e.stage >= 4;
+      if (e.stage < 4) adv.textContent = `Move to ${STAGES[e.stage + 1].name}`;
+    }
+  }
+  function sprintGo() {
+    if (SP.running) { SP.acc += Date.now() - SP.start; SP.running = false; clearInterval(SP.timer); Scene.walk(false); }
+    else { SP.start = Date.now(); SP.running = true; clearInterval(SP.timer); SP.timer = setInterval(sprintTick, 250); Scene.walk(true); }
+    renderSprint();
+  }
+  function sprintTick() { if (spElapsed() >= SP.mins * 60000) sprintComplete(SP.mins); else { const total = SP.mins * 60000, el = spElapsed(); $('#sp-time').textContent = mmss(Math.max(0, total - el)); paintBlocks($('#sp-meter'), Math.min(el / total, 1) * 10); } }
+  function sprintComplete(m) {
+    clearInterval(SP.timer);
+    SP.running = false; SP.done = true; SP.minutes = clamp(m, 0, 240);
+    Scene.walk(false);
+    if (SP.minutes >= 1) {
+      const before = levelOf(totalXP()), k = actKey(), d = ensureDay(k);
+      d.minutes += SP.minutes; d.sprints += 1;
+      persistDay(k);
+      toast(`+${SP.minutes * SPRINT_XP} XP`);
+      Scene.burst(3);
+      renderSprint();
+      levelCheck(before);
+    } else renderSprint();
+    ($('#sp-advance').hidden ? $('#sp-done-btn') : $('#sp-advance')).focus();
+  }
+  function closeSprint() {
+    clearInterval(SP.timer);
+    SP.running = false;
+    Scene.walk(false);
+    $('#sprint').hidden = true;
+    document.body.classList.remove('sprinting');
+    route(true);
+  }
+
+  /* ================= feedback ================= */
+  function toast(text, gold) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (gold ? ' gold' : '');
+    t.textContent = text;
+    t.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 1350);
+  }
+  function pop(el, color) {
+    if (REDUCED || !el) return;
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (let i = 0; i < 12; i++) {
+      const s = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 22 + Math.random() * 30;
+      s.className = 'spark';
+      s.style.left = cx + 'px'; s.style.top = cy + 'px';
+      s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d - 12 + 'px');
+      s.style.background = i % 3 ? color : '#ffffff';
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 700);
+    }
+  }
+  function levelCheck(before) {
+    const L = levelOf(totalXP());
+    if (L <= before) return false;
+    $('#lu-title').textContent = 'LV ' + L;
+    $('#lu-sub').textContent = `You're now a ${titleOf(L)}. Next level at ${fmtInt(levelBase(L + 1))} XP.`;
+    $('#levelup').hidden = false;
+    $('#lu-ok').focus();
+    Scene.burst(4);
+    return true;
+  }
+  let clearedId = null;
+  function showCleared(sc, newLevel) {
+    clearedId = sc.id;
+    $('#cl-card').style.setProperty('--c', colorOf(sc));
+    $('#cl-title').textContent = sc.name;
+    $('#cl-sub').textContent = `All ${essaysOf(sc.id).length} quests done · +${REALM_BONUS} XP bonus${newLevel ? ` · now level ${newLevel}` : ''}. Did you hit submit?`;
+    $('#cl-submit').hidden = sc.submitted;
+    $('#cl-ok').textContent = sc.submitted ? 'Nice' : 'Not yet';
+    $('#cleared').hidden = false;
+    (sc.submitted ? $('#cl-ok') : $('#cl-submit')).focus();
+    Scene.burst(5);
+  }
+  function nudge(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); el.focus(); }
+  function confirmThen(btn, fn) {
+    if (btn.dataset.armed) { fn(); return; }
+    btn.dataset.armed = '1';
+    const old = btn.textContent;
+    btn.textContent = 'Sure? Tap again';
+    btn.classList.add('armed');
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = old; btn.classList.remove('armed'); } }, 3000);
+  }
+
+  /* ================= actions ================= */
+  function setStage(id, s, fromEl) {
+    const e = S.essays[id];
+    if (!e) return;
+    s = clamp(s, 0, 4);
+    if (s === e.stage) return;
+    const sc = school(e.school), before = levelOf(totalXP()), wasClear = sc && realmCleared(sc), old = e.stage, xpOld = essayXP(e);
+    e.stage = s;
+    persistEssay(id, 300);
+    if (s > old) {
+      const k = actKey(), d = ensureDay(k);
+      d.moves += 1;
+      persistDay(k);
+      toast(s === 4 ? `Quest done! +${essayXP(e) - xpOld} XP` : `+${essayXP(e) - xpOld} XP`, s === 4);
+      pop(fromEl, STAGE_COLORS[s]);
+    }
+    renderAll();
+    if (S.drawer === id) renderDrawer(false);
+    const after = levelOf(totalXP());
+    if (sc && !wasClear && realmCleared(sc)) showCleared(sc, after > before ? after : 0);
+    else levelCheck(before);
+  }
+  function setFeedback(id, key) {
+    const e = S.essays[id];
+    if (!e || !FB_KEYS.includes(key) || e.feedback === key) return;
+    e.feedback = key;
+    persistEssay(id, 300);
+    renderAll();
+    if (S.drawer === id) renderDrawer(false);
+  }
+  function reroll(btn) {
+    const r = rankQuests().slice(0, 7).filter(e => e.id !== S.nextId);
+    if (!r.length) return;
+    S.nextId = r[Math.floor(Math.random() * r.length)].id;
+    btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin');
+    renderNext();
+  }
+  function addRealm() {
+    const nameEl = $('#nr-name'), name = nameEl.value.trim().slice(0, 40);
+    if (!name) return nudge(nameEl);
+    let id = cleanId(name.toLowerCase().replace(/\s+/g, '-')).slice(0, 24) || 'realm';
+    if (school(id)) id = newId(id.slice(0, 16));
+    const deadline = $('#nr-deadline').value;
+    S.schools.push({ id, name, biome: BIOMES[$('#nr-biome').value] ? $('#nr-biome').value : 'home', deadline: validDate(deadline) ? deadline : '', submitted: false });
+    persistSchools();
+    nameEl.value = ''; $('#nr-deadline').value = '';
+    toast('Realm added', true);
+    go('realm-' + id);
+  }
+  function addQuest() {
+    const sc = school(S.realm), pEl = $('#nq-prompt'), prompt = pEl.value.trim().slice(0, 1200);
+    if (!sc) return;
+    if (!prompt) return nudge(pEl);
+    const limit = clamp(parseInt($('#nq-limit').value, 10) || 250, 10, 5000);
+    const es = essaysOf(sc.id), id = newId(sc.id.slice(0, 20));
+    S.essays[id] = { id, school: sc.id, prompt, limit, stage: 0, feedback: 'none', doc: '', draft: '', ideas: [], order: es.length ? Math.max(...es.map(e => e.order)) + 1 : 1 };
+    persistEssay(id, 200);
+    pEl.value = '';
+    renderAll();
+    toast('Quest added', true);
+  }
+  function deleteQuest(id) {
+    delete S.essays[id];
+    persistEssay(id, 200);
+    if (S.nextId === id) S.nextId = null;
+    closeDrawer();
+  }
+  function deleteRealm(id) {
+    for (const e of essaysOf(id)) { delete S.essays[e.id]; persistEssay(e.id, 200); }
+    S.schools = S.schools.filter(sc => sc.id !== id);
+    persistSchools();
+    go('map');
+  }
+
+  /* ================= installed app: unlock, backup, install ================= */
+  let pendingImport = null, installEvt = null;
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  // The secret code unlocks starter.json, an AES-GCM encrypted copy of the tracker, so the
+  // college list never sits in the public repo as plain text.
+  async function decryptStarter(code) {
+    const clean = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (clean.length < 12) throw { why: 'short' };
+    if (!(window.crypto && crypto.subtle)) throw { why: 'crypto' };
+    let box;
+    try { const res = await fetch('starter.json', { cache: 'no-store' }); if (!res.ok) throw 0; box = await res.json(); } catch (_) { throw { why: 'offline' }; }
+    try {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(clean), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(box.salt), iterations: box.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(box.iv) }, key, b64(box.ct));
+      return JSON.parse(new TextDecoder().decode(plain));
+    } catch (_) { throw { why: 'wrong' }; }
+  }
+  function codeError(e) {
+    const why = e && e.why;
+    if (why === 'short') return 'That code looks too short. It has 16 letters and numbers.';
+    if (why === 'offline') return "Couldn't fetch your encrypted realms. Connect to the internet and try again.";
+    if (why === 'crypto') return "This browser can't unlock the code. Try Safari or Chrome.";
+    return "That code didn't work. Check each character and try again.";
+  }
+  const validImport = o => o && o.app === 'quillquest' && Array.isArray(o.schools) && o.essays && typeof o.essays === 'object';
+  function loadData(o) {
+    S.schools = normSchools(o.schools);
+    S.essays = {};
+    for (const [id, e] of Object.entries(o.essays || {})) { const n = normEssay(id, e); if (n.id) S.essays[n.id] = n; }
+    S.days = {};
+    for (const [k, d] of Object.entries(o.days || {})) if (validDate(k)) S.days[k] = normDay(d);
+    S.nextId = null;
+    persistLocal();
+    renderAll();
+  }
+  function offerImport(o, source) {
+    if (!S.schools.length) { loadData(o); return true; }
+    pendingImport = o;
+    const n = Object.keys(o.essays || {}).length;
+    $('#restore-text').textContent = `Replace everything on this device with ${source}? It has ${o.schools.length} realm${o.schools.length === 1 ? '' : 's'} and ${n} quest${n === 1 ? '' : 's'}.`;
+    $('#restore-confirm').hidden = false;
+    $('#restore-confirm .btn.primary').focus();
+    return false;
+  }
+  async function unlockWith(input, msgEl, onMap) {
+    const btn = input.form.querySelector('button');
+    msgEl.classList.remove('err');
+    msgEl.textContent = 'Unlocking…';
+    btn.disabled = true;
+    try {
+      const o = await decryptStarter(input.value);
+      if (!validImport(o)) throw { why: 'wrong' };
+      input.value = '';
+      msgEl.textContent = '';
+      const done = offerImport(o, 'your unlocked realms');
+      if (done) { toast('Realms unlocked!', true); Scene.burst(5); if (onMap) window.scrollTo(0, 0); }
+    } catch (e) {
+      msgEl.textContent = codeError(e);
+      msgEl.classList.add('err');
+      nudge(input);
+    }
+    btn.disabled = false;
+  }
+  async function saveBackup() {
+    const data = { app: 'quillquest', version: 1, exportedAt: new Date().toISOString(), schools: S.schools, essays: S.essays, days: S.days };
+    const name = `quillquest-backup-${calKey()}.json`;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare) {
+      try {
+        const file = new File([blob], name, { type: 'application/json' });
+        if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Quill Quest backup' }); $('#backup-msg').textContent = 'Backup ready. Keep it somewhere safe, like Files or your drive.'; return; }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    $('#backup-msg').textContent = `Downloading ${name}.`;
+  }
+  function readRestore(file) {
+    const r = new FileReader();
+    r.onload = () => {
+      let o = null;
+      try { o = JSON.parse(String(r.result)); } catch (_) { o = null; }
+      const msg = $('#backup-msg');
+      msg.classList.remove('err');
+      if (!validImport(o)) { msg.textContent = "That file isn't a Quill Quest backup. Pick a file named like quillquest-backup-….json."; msg.classList.add('err'); return; }
+      const when = o.exportedAt ? new Date(o.exportedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'an unknown date';
+      msg.textContent = '';
+      if (offerImport(o, `the backup from ${when}`)) { msg.textContent = 'Backup restored.'; toast('Backup restored', true); }
+    };
+    r.onerror = () => { $('#backup-msg').textContent = "Couldn't read that file. Try picking it again."; };
+    r.readAsText(file);
+  }
+  const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function installHidden() { try { return localStorage.getItem('quillquest:install-hidden') === '1'; } catch (_) { return false; } }
+  function setInstallBar(kind) {
+    const bar = $('#install-bar'), show = !!kind && STANDALONE && !isInstalled() && !installHidden();
+    if (show) {
+      $('#install-text').textContent = kind === 'ios' ? 'Get the app: tap the Share button, then “Add to Home Screen”.' : 'Get Quill Quest as an app on this device.';
+      $('#install-go').hidden = kind === 'ios';
+    }
+    if (bar.hidden === !show) return;
+    bar.hidden = !show;
+    Scene.layout();
+  }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; setInstallBar('prompt'); });
+  window.addEventListener('appinstalled', () => { installEvt = null; setInstallBar(null); });
+
+  /* ================= routing ================= */
+  const SCREENS = ['map', 'realm', 'board', 'stats'];
+  function route(keepScroll) {
+    const h = location.hash.slice(1);
+    if (h.startsWith('realm-') && school(h.slice(6))) { S.tab = 'realm'; S.realm = h.slice(6); }
+    else if (['map', 'board', 'stats'].includes(h)) S.tab = h;
+    else S.tab = 'map';
+    for (const x of SCREENS) $('#screen-' + x).hidden = x !== S.tab;
+    for (const x of ['map', 'board', 'stats']) $('#tab-' + x).setAttribute('aria-selected', String(x === S.tab || (x === 'map' && S.tab === 'realm')));
+    renderAll();
+    if (!keepScroll) window.scrollTo(0, 0);
+    Scene.show(S.tab === 'realm' ? school(S.realm).biome : 'home');
+  }
+  function go(h) { if (location.hash !== '#' + h) location.hash = h; else route(); }
+
+  /* ================= events ================= */
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    if (b.classList.contains('pop-wrap') && e.target !== b) return;
+    const a = b.dataset.act, id = b.dataset.id;
+    switch (a) {
+      case 'tab': go(b.dataset.tab); break;
+      case 'realm': go('realm-' + id); break;
+      case 'next-sprint': if (S.nextId) openSprint(S.nextId); break;
+      case 'next-open': if (S.nextId) openDrawer(S.nextId, b); break;
+      case 'reroll': reroll(b); break;
+      case 'stage': setStage(id, +b.dataset.s, b); break;
+      case 'mv': { const q = S.essays[id]; if (q) setStage(id, q.stage + (+b.dataset.d), b); break; }
+      case 'fb': { const q = S.essays[id]; if (q) setFeedback(id, FB_KEYS[(FB_KEYS.indexOf(q.feedback) + 1) % FB_KEYS.length]); break; }
+      case 'fb-set': if (S.drawer) setFeedback(S.drawer, b.dataset.f); break;
+      case 'open': openDrawer(id, b); break;
+      case 'sprint': openSprint(id); break;
+      case 'close-drawer': closeDrawer(); break;
+      case 'dr-sprint': if (S.drawer) openSprint(S.drawer); break;
+      case 'idea-del': { const q = S.essays[S.drawer]; if (q) { q.ideas.splice(+b.dataset.i, 1); persistEssay(q.id); renderIdeas(); } break; }
+      case 'del-quest': confirmThen(b, () => deleteQuest(S.drawer)); break;
+      case 'submitted': { const sc = school(S.realm); if (sc) { sc.submitted = !sc.submitted; persistSchools(); if (sc.submitted) { toast('Submitted!', true); pop(b, '#62e3a4'); } renderAll(); } break; }
+      case 'del-realm': confirmThen(b, () => deleteRealm(S.realm)); break;
+      case 'filter': S.filter = b.dataset.f; renderBoard(); break;
+      case 'sp-dur': SP.mins = +b.dataset.m; renderSprint(); break;
+      case 'sp-go': sprintGo(); break;
+      case 'sp-finish': sprintComplete(Math.floor(spElapsed() / 60000)); break;
+      case 'sp-close': if (SP.running || (SP.acc > 0 && !SP.done)) confirmThen(b, closeSprint); else closeSprint(); break;
+      case 'sp-done': { const qid = SP.id; closeSprint(); if (S.essays[qid]) openDrawer(qid); break; }
+      case 'sp-advance': { const q = S.essays[SP.id]; if (q && q.stage < 4) { const qid = SP.id; closeSprint(); setStage(qid, q.stage + 1, b); } break; }
+      case 'close-pop': $('#levelup').hidden = true; $('#cleared').hidden = true; break;
+      case 'backup': saveBackup(); break;
+      case 'restore-pick': $('#restore-file').click(); break;
+      case 'restore-yes': if (pendingImport) { loadData(pendingImport); pendingImport = null; $('#restore-confirm').hidden = true; $('#restore-file').value = ''; $('#backup-msg').textContent = 'Done. Your data was replaced.'; toast('Data replaced', true); } break;
+      case 'restore-no': pendingImport = null; $('#restore-confirm').hidden = true; $('#restore-file').value = ''; $('#backup-msg').textContent = ''; break;
+      case 'install-go': if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; setInstallBar(null); }); } break;
+      case 'install-close': try { localStorage.setItem('quillquest:install-hidden', '1'); } catch (_) {} setInstallBar(null); break;
+      case 'cl-submit': { const sc = school(clearedId); if (sc) { sc.submitted = true; persistSchools(); toast('Submitted!', true); renderAll(); } $('#cleared').hidden = true; break; }
+    }
+  });
+
+  document.addEventListener('input', e => {
+    const t = e.target, q = S.essays[S.drawer];
+    if (t.id === 'dr-draft' && q) { q.draft = t.value.slice(0, 40000); persistEssay(q.id, 1200); paintInk(); }
+    else if (t.id === 'dr-doc' && q) { q.doc = t.value.slice(0, 500); persistEssay(q.id); paintDocLink(); }
+    else if (t.id === 'dr-edit-prompt' && q) { q.prompt = t.value.slice(0, 1200); $('#dr-prompt').textContent = q.prompt; persistEssay(q.id); }
+    else if (t.id === 'dr-edit-limit' && q) { const n = parseInt(t.value, 10); if (n >= 10 && n <= 5000) { q.limit = n; $('#dr-limit').textContent = `${n} words`; paintInk(); persistEssay(q.id); } }
+    else if (t.id === 'rs-name') { const sc = school(S.realm); if (sc) { sc.name = t.value.slice(0, 40) || 'Untitled'; $('#realm-title').textContent = sc.name; persistSchools(); } }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'restore-file') { if (t.files && t.files[0]) readRestore(t.files[0]); }
+    else if (t.id === 'rb-deadline') { const sc = school(S.realm); if (sc) { sc.deadline = validDate(t.value) ? t.value : ''; persistSchools(); renderAll(); } }
+    else if (t.id === 'rs-biome') { const sc = school(S.realm); if (sc && BIOMES[t.value]) { sc.biome = t.value; persistSchools(); renderAll(); Scene.show(sc.biome); } }
+    else if (t.id === 'dr-edit-limit') { const q = S.essays[S.drawer]; if (q) t.value = q.limit; renderAll(); }
+    else if (t.id === 'dr-edit-prompt') renderAll();
+  });
+  document.addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target;
+    if (f.id === 'unlock-form') unlockWith($('#unlock-code'), $('#unlock-msg'), true);
+    else if (f.id === 'code-form') unlockWith($('#code-input'), $('#backup-msg'), false);
+    else if (f.id === 'realm-form') addRealm();
+    else if (f.id === 'quest-form') addQuest();
+    else if (f.id === 'idea-form') {
+      const q = S.essays[S.drawer], inp = $('#idea-text'), text = inp.value.trim().slice(0, 200);
+      if (!q) return;
+      if (!text) return nudge(inp);
+      q.ideas.push(text); inp.value = '';
+      persistEssay(q.id); renderIdeas();
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!$('#levelup').hidden || !$('#cleared').hidden) { $('#levelup').hidden = true; $('#cleared').hidden = true; return; }
+    if (S.drawer) closeDrawer();
+  });
+  // Drag and drop on the quest board (desktop); the arrow buttons cover touch screens.
+  document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('.mini'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.id); e.dataTransfer.effectAllowed = 'move'; c.classList.add('dragging'); });
+  document.addEventListener('dragend', () => { $$('.mini.dragging').forEach(x => x.classList.remove('dragging')); $$('.bcol.over').forEach(x => x.classList.remove('over')); });
+  document.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('.bcol'); if (!col) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; $$('.bcol.over').forEach(x => { if (x !== col) x.classList.remove('over'); }); col.classList.add('over'); });
+  document.addEventListener('drop', e => { const col = e.target.closest && e.target.closest('.bcol'); if (!col) return; e.preventDefault(); col.classList.remove('over'); const id = e.dataTransfer.getData('text/plain'); if (S.essays[id]) setStage(id, +col.dataset.s, col.querySelector('.bcol-head')); });
+  window.addEventListener('hashchange', () => { if (S.drawer) closeDrawer(false); route(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });
+  window.addEventListener('pagehide', flushAll);
+  setInterval(() => { if (S.loaded && !S.drawer && $('#sprint').hidden) renderAll(); }, 10 * 60000); // countdowns tick over
+
+  /* ================= boot ================= */
+  $('#logo-mark').innerHTML = ICON.quill;
+  $('#dice').innerHTML = ICON.dice;
+  $('#realm-back').innerHTML = ICON.left;
+  $('#crown-ico').innerHTML = ICON.stages[4];
+  for (const id of ['dr-close', 'sp-close', 'install-close']) $('#' + id).innerHTML = ICON.x;
+  $('#backup-card').hidden = !STANDALONE;
+  const biomeOpts = Object.entries(BIOMES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+  $('#nr-biome').innerHTML = biomeOpts; $('#rs-biome').innerHTML = biomeOpts;
+  $('#nr-biome').value = 'home';
+  renderAll();
+  Scene.init();
+  initStore();
+  if (STANDALONE && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if (STANDALONE && isIOS) setInstallBar('ios');
+})();
+</script>
